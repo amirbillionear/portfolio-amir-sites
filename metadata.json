@@ -1,0 +1,6 @@
+{
+  "name": "VEKTOR LAB",
+  "description": "WebGL curved-gallery experiments hub with a glass rim and RGB edge lights.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
