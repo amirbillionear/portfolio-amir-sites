@@ -26,33 +26,6 @@ const RAW_EXPERIMENTS: Array<{
   description: Record<Lang, string>;
 }> = [
   {
-    id: '115844_481db69e-e141-4bb7-869c-4d56cd1a609a',
-    label: { fa: 'آرشیو تایپوگرافی', en: 'TYPE ARCHIVE' },
-    cardLabel: { fa: 'تایپ ۰۶', en: 'TYP ARC' },
-    description: {
-      fa: 'مجله آنلاین و آرشیو طراحی گرافیک با تمرکز بر تیترهای بزرگ، کنتراست تند و حس چاپ پوستر.',
-      en: 'An online editorial magazine reprinting bold condensed typography through a tactile xerox layout.',
-    },
-  },
-  {
-    id: '115845_d2d9b7b9-4f9b-417d-92f4-3cac1fc68881',
-    label: { fa: 'فضای وکسل', en: 'VOXEL SPACE' },
-    cardLabel: { fa: 'وکسل ۰۷', en: 'MSC CUBE' },
-    description: {
-      fa: 'پلتفرم معرفی پروژه‌های معماری و طراحی دیجیتال با شبکه‌بندی سه‌بعدی و ناوبری روان.',
-      en: 'A digital architecture website built around a glowing low-res voxel cube in a tiled field.',
-    },
-  },
-  {
-    id: '115844_68bb6bd9-4c0b-4fa9-b6ae-e521d48fabeb',
-    label: { fa: 'تجربه وب‌جی‌ال', en: 'WIREFRAME WEB' },
-    cardLabel: { fa: 'وایر ۰۸', en: 'MLT SPHR' },
-    description: {
-      fa: 'وب‌سایت تمام‌صفحه آزمایشگاهی بر پایه شیدر و هندسه مشبک نئونی با تعامل کامل ماوس و لمس.',
-      en: 'A full-screen WebGL web experience featuring a neon wireframe sphere reacting to user input.',
-    },
-  },
-  {
     id: '115844_e3917370-94ca-4fde-b231-938c6630c739',
     label: { fa: 'فروشگاه فشن', en: 'HOLO COMMERCE' },
     cardLabel: { fa: 'سیلک ۰۹', en: 'HLO SILK' },
@@ -126,6 +99,18 @@ export const EXPERIMENTS: Experiment[] = [
   walkthrough('avandad', 'avandad-portfolio/?v=5c1839a', { fa: 'آونداد', en: 'AVANDAD' }, {
     fa: 'با اسکرول در پروژه‌های معماری آونداد، مراحل ساخت ویلای صخره‌ای را از اسکلت تا نمای نهایی دنبال کنید.',
     en: 'Scroll through Avandad’s architecture portfolio and follow the cliffside villa from its structure to the finished facade.',
+  }),
+  walkthrough('berrybell', 'cofe2/', { fa: 'بری‌بل', en: 'BERRY BELL' }, {
+    fa: 'پارْفهٔ توت‌فرنگی را در هفت مرحله بسازید و ببینید چطور هر لایه از گرانولا تا توت‌های تازه به شیشه اضافه می‌شود.',
+    en: 'Build a strawberry parfait in seven steps, layering granola, yogurt and fresh berries in a glass.',
+  }),
+  walkthrough('vestra', 'dress-shop-3/', { fa: 'وسترا', en: 'VESTRA' }, {
+    fa: 'مدل‌های پوشاک مردانه را ورق بزنید، جزئیات هر لباس را ببینید و سایز دلخواهتان را انتخاب کنید.',
+    en: 'Browse the men’s outerwear collection, inspect each jacket and select a size.',
+  }),
+  walkthrough('vanta', 'motors/', { fa: 'وانتا آر', en: 'VANTA R' }, {
+    fa: 'رنگ بدنه، رینگ‌ها و طراحی کابین وانتا آر را انتخاب کنید و ترکیب نهایی را ببینید.',
+    en: 'Choose a paint finish, wheels and cabin trim for the Vanta R, then review your configuration.',
   }),
   ...remainingProjects,
 ];
