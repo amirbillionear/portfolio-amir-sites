@@ -679,7 +679,7 @@ export const VektorGallery = forwardRef<VektorGalleryHandle, VektorGalleryProps>
             const img = tex.image as HTMLImageElement | undefined;
             const aspect = img && img.width > 0 && img.height > 0 ? img.width / img.height : 0.68;
             if (exp.videoUrl && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-              previews.push(playPreview(exp.videoUrl, video => {
+              previews.push(playPreview(expIdx, exp.videoUrl, video => {
                 const texture = new THREE.VideoTexture(video);
                 loadedTextures.push(texture);
                 for (const card of cards) {
@@ -966,7 +966,14 @@ export const VektorGallery = forwardRef<VektorGalleryHandle, VektorGalleryProps>
 
       const renderFrame = (nowMs: number) => {
         if (disposed) return;
-        for (const preview of previews) preview.setSuspended(overlayOpenRef.current);
+        const hovered = cards[hoveredCardIndex]?.expIdx;
+        for (const preview of previews) {
+          const focused = preview.index === (hovered ?? centerExpIdx);
+          const nearby = gridProgress < 0.5 && cards.some(card =>
+            card.wasVisible && card.expIdx === preview.index && Math.abs(card.x) < metrics.pitchFrac * 0.8
+          );
+          preview.setSuspended(overlayOpenRef.current || (!focused && !nearby));
+        }
         if (overlayOpenRef.current) {
           frameId = requestAnimationFrame(renderFrame);
           return;

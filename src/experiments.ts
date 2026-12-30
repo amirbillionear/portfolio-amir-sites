@@ -26,51 +26,6 @@ const RAW_EXPERIMENTS: Array<{
   description: Record<Lang, string>;
 }> = [
   {
-    id: '115951_dfbb63e2-69b4-466d-9ad7-f4f7de9cd24c',
-    label: { fa: 'پروفایل تعاملی', en: 'GLITCH PORTFOLIO' },
-    cardLabel: { fa: 'پروفایل ۰۱', en: 'GLT PRFL' },
-    description: {
-      fa: 'طراحی سایت پورتفولیو تعاملی با افکت‌های تصویری لایه‌ای، تغییر رنگ دیجیتال و اسکرول نرم و سینمایی.',
-      en: 'An interactive creative portfolio website driven by real-time glitch scanlines and fluid scroll inertia.',
-    },
-  },
-  {
-    id: '115952_fa09b8fe-2f53-4d81-9284-5d78071532bd',
-    label: { fa: 'لندینگ کیهانی', en: 'NEBULA LANDING' },
-    cardLabel: { fa: 'نبولا ۰۲', en: 'NBL BLB' },
-    description: {
-      fa: 'صفحه فرود مدرن و پرانرژی با متابال سیال سه‌بعدی، ترکیب نورهای گرم و بنفش و تجربه کاربری منحصربه‌فرد.',
-      en: 'A bold product landing page shaped around a fluid 3D metaball hovering over deep space.',
-    },
-  },
-  {
-    id: '115951_23ecfa34-c7f3-4075-8dcb-d8e0e502fcba',
-    label: { fa: 'گالری دیجیتال', en: 'DITHER GALLERY' },
-    cardLabel: { fa: 'دیتر ۰۳', en: 'DTH FRM' },
-    description: {
-      fa: 'پلتفرم نمایش آثار هنری و عکاسی مینیمال با ترانزیشن‌های پیکسلی و چیدمان تایپوگرافی دقیق.',
-      en: 'A minimal digital art gallery rebuilding editorial portraits through ordered dither transitions.',
-    },
-  },
-  {
-    id: '115844_f4f7427a-8b16-4e63-aa5c-b27873498709',
-    label: { fa: 'استودیو پیکسل', en: 'PIXEL STUDIO' },
-    cardLabel: { fa: 'پیکسل ۰۴', en: 'PXL GLPH' },
-    description: {
-      fa: 'وب‌سایت تعاملی برای استودیو خلاقیت و موسیقی با هویت بصری هشت‌بیتی و واکنش زنده به صدا.',
-      en: 'A playful interactive studio website transforming live sound into bold 8-bit pixel glyphs.',
-    },
-  },
-  {
-    id: '115845_9e7421de-5902-47f8-81a3-d02392c56fb0',
-    label: { fa: 'شوکیس کروم', en: 'CHROME SHOWCASE' },
-    cardLabel: { fa: 'کروم ۰۵', en: 'CHR KNOT' },
-    description: {
-      fa: 'سایت معرفی برند لوکس و مدرن با مجسمه کروم سه‌بعدی بازتاب‌دار و تایپوگرافی فنی دقیق.',
-      en: 'A luxury brand showcase website anchored by an endless real-time reflective chrome knot.',
-    },
-  },
-  {
     id: '115844_481db69e-e141-4bb7-869c-4d56cd1a609a',
     label: { fa: 'آرشیو تایپوگرافی', en: 'TYPE ARCHIVE' },
     cardLabel: { fa: 'تایپ ۰۶', en: 'TYP ARC' },
@@ -117,7 +72,7 @@ const RAW_EXPERIMENTS: Array<{
   },
 ];
 
-export const EXPERIMENTS: Experiment[] = RAW_EXPERIMENTS.map((item) => ({
+const remainingProjects: Experiment[] = RAW_EXPERIMENTS.map((item) => ({
   id: item.id,
   label: item.label,
   cardLabel: item.cardLabel,
@@ -126,7 +81,7 @@ export const EXPERIMENTS: Experiment[] = RAW_EXPERIMENTS.map((item) => ({
   detailUrl: proxiedImage(item.id, 1100),
 }));
 
-EXPERIMENTS[0] = {
+const lumen: Experiment = {
   id: 'promawin',
   label: { fa: 'لومن فریم', en: 'LUMEN FRAME' },
   cardLabel: { fa: 'لومن فریم ۰۱', en: 'LUMEN 01' },
@@ -139,6 +94,41 @@ EXPERIMENTS[0] = {
   videoUrl: './previews/promawin-smooth.mp4',
   siteUrl: 'https://sharbati411-cyber.github.io/promawin/',
 };
+
+function walkthrough(id: string, route: string, label: Record<Lang, string>, description: Record<Lang, string>): Experiment {
+  const poster = `./previews/${id}.jpg`;
+  return {
+    id,
+    label,
+    cardLabel: label,
+    description,
+    cardUrl: poster,
+    detailUrl: poster,
+    videoUrl: `./previews/${id}.mp4`,
+    siteUrl: `https://amirbillionear.github.io/${route}`,
+  };
+}
+
+export const EXPERIMENTS: Experiment[] = [
+  lumen,
+  walkthrough('nocturne', 'cafe1/', { fa: 'نوکتورن', en: 'NOCTURNE' }, {
+    fa: 'بین طعم‌های قهوهٔ سرددم جابه‌جا شوید. با انتخاب هر نوشیدنی، رنگ و تصویر صفحه هم عوض می‌شود.',
+    en: 'Explore the cold brew menu as the imagery and colors shift with each drink.',
+  }),
+  walkthrough('dyson', 'Kitchenware/', { fa: 'دایسون آنلاین', en: 'DYSON ONLINE' }, {
+    fa: 'در نمایشگاه چرخان دایسون، محصولات را از نزدیک ببینید و رنگ دلخواهتان را انتخاب کنید.',
+    en: 'Browse the rotating Dyson showroom, inspect a product and compare its color options.',
+  }),
+  walkthrough('virtualfit', 'virtualfit/', { fa: 'ویرچوال فیت', en: 'VIRTUALFIT' }, {
+    fa: 'لباس‌ها را در اتاق پروی مجازی ورق بزنید و اندازه و قیمت هر مدل را ببینید.',
+    en: 'Browse the virtual fitting room, compare prices and select your size.',
+  }),
+  walkthrough('avandad', 'avandad-portfolio/?v=5c1839a', { fa: 'آونداد', en: 'AVANDAD' }, {
+    fa: 'با اسکرول در پروژه‌های معماری آونداد، مراحل ساخت ویلای صخره‌ای را از اسکلت تا نمای نهایی دنبال کنید.',
+    en: 'Scroll through Avandad’s architecture portfolio and follow the cliffside villa from its structure to the finished facade.',
+  }),
+  ...remainingProjects,
+];
 
 export const CROSS_VIDEO_URL =
   'https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261119_115952_fb332608-6f05-451c-9416-bbba87baffce.mp4';
@@ -218,16 +208,17 @@ export function randomScrambleCode(lang: Lang): string {
   return `${a} ${b}`;
 }
 
-export function playPreview(url: string, onReady: (video: HTMLVideoElement) => void) {
+export function playPreview(index: number, url: string, onReady: (video: HTMLVideoElement) => void) {
   const video = document.createElement('video');
   video.muted = true;
   video.loop = true;
   video.playsInline = true;
+  video.preload = 'none';
   video.src = url;
   video.addEventListener('playing', () => onReady(video), { once: true });
-  video.play().catch(() => { /* Keep the poster when autoplay is disabled. */ });
-  let suspended = false;
+  let suspended = true;
   return {
+    index,
     setSuspended(next: boolean) {
       if (next === suspended) return;
       suspended = next;

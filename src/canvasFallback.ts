@@ -181,7 +181,7 @@ export function initCanvas2DFallback(opts: FallbackOptions): FallbackController 
     };
     img.src = exp.cardUrl;
     if (exp.videoUrl && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      previews.push(playPreview(exp.videoUrl, video => videos.set(idx, video)));
+      previews.push(playPreview(idx, exp.videoUrl, video => videos.set(idx, video)));
     }
   });
 
@@ -487,7 +487,14 @@ export function initCanvas2DFallback(opts: FallbackOptions): FallbackController 
 
   const renderFrame = (nowMs: number) => {
     if (disposed || !ctx) return;
-    for (const preview of previews) preview.setSuspended(getOverlayOpen());
+    const hovered = cards[hoveredCardIndex]?.expIdx;
+    for (const preview of previews) {
+      const focused = preview.index === (hovered ?? centerExpIdx);
+      const nearby = gridProgress < 0.5 && cards.some(card =>
+        card.wasVisible && card.expIdx === preview.index && Math.abs(card.x) < metrics.pitchFrac * 0.8
+      );
+      preview.setSuspended(getOverlayOpen() || (!focused && !nearby));
+    }
     if (getOverlayOpen()) {
       frameId = requestAnimationFrame(renderFrame);
       return;
