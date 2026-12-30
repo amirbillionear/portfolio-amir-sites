@@ -11,49 +11,6 @@ export interface Experiment {
   siteUrl?: string;
 }
 
-const PNG_BASE =
-  'https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261119_';
-
-function proxiedImage(id: string, width: number): string {
-  const pngUrl = `${PNG_BASE}${id}.png`;
-  return `https://images.higgs.ai/?default=1&output=webp&url=${encodeURIComponent(pngUrl)}&w=${width}&q=85`;
-}
-
-const RAW_EXPERIMENTS: Array<{
-  id: string;
-  label: Record<Lang, string>;
-  cardLabel: Record<Lang, string>;
-  description: Record<Lang, string>;
-}> = [
-  {
-    id: '115844_e3917370-94ca-4fde-b231-938c6630c739',
-    label: { fa: 'فروشگاه فشن', en: 'HOLO COMMERCE' },
-    cardLabel: { fa: 'سیلک ۰۹', en: 'HLO SILK' },
-    description: {
-      fa: 'لوک‌بوک و فروشگاه دیجیتال مدرن با بافت ابریشمی هولوگرافیک و جزئیات رابط کاربری پریمیوم.',
-      en: 'A futuristic digital fashion lookbook and storefront draped in wind-reactive iridescent silk.',
-    },
-  },
-  {
-    id: '115845_bc9dcc9e-09cd-4e45-9072-8d19420c45ac',
-    label: { fa: 'آژانس خلاقیت', en: 'HEX AGENCY' },
-    cardLabel: { fa: 'هگز ۱۰', en: 'HEX 7F' },
-    description: {
-      fa: 'سایت معرفی آژانس کدنویسی خلاق با هویت بصری هگزادسیمال، رنگ زرد اسیدی و گرید هافتون.',
-      en: 'A creative engineering agency site pairing halftone poster art with bold acid-yellow typography.',
-    },
-  },
-];
-
-const remainingProjects: Experiment[] = RAW_EXPERIMENTS.map((item) => ({
-  id: item.id,
-  label: item.label,
-  cardLabel: item.cardLabel,
-  description: item.description,
-  cardUrl: proxiedImage(item.id, 800),
-  detailUrl: proxiedImage(item.id, 1100),
-}));
-
 const lumen: Experiment = {
   id: 'promawin',
   label: { fa: 'لومن فریم', en: 'LUMEN FRAME' },
@@ -112,50 +69,26 @@ export const EXPERIMENTS: Experiment[] = [
     fa: 'رنگ بدنه، رینگ‌ها و طراحی کابین وانتا آر را انتخاب کنید و ترکیب نهایی را ببینید.',
     en: 'Choose a paint finish, wheels and cabin trim for the Vanta R, then review your configuration.',
   }),
-  ...remainingProjects,
+
 ];
+
+export const posters = EXPERIMENTS.map(() => new Image());
 
 export const CROSS_VIDEO_URL =
   'https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261119_115952_fb332608-6f05-451c-9416-bbba87baffce.mp4';
 
-export interface PaletteOption {
-  name: string;
-  label: Record<Lang, string>;
-  rgb: [number, number, number];
-}
-
-export const PALETTES: PaletteOption[] = [
-  { name: 'BLACK', label: { fa: 'مشکی', en: 'BLACK' }, rgb: [0.055, 0.055, 0.065] },
-  { name: 'RED', label: { fa: 'زرشکی', en: 'RED' }, rgb: [0.085, 0.05, 0.06] },
-  { name: 'GREEN', label: { fa: 'تیره اصلی', en: 'GREEN' }, rgb: [0.059, 0.055, 0.078] },
-  { name: 'YELLOW', label: { fa: 'کهربایی', en: 'YELLOW' }, rgb: [0.08, 0.075, 0.05] },
-  { name: 'BLUE', label: { fa: 'سرمه‌ای', en: 'BLUE' }, rgb: [0.05, 0.06, 0.09] },
-];
-
 export const UI_COPY = {
   projects: { fa: 'نمونه‌کارها', en: 'PROJECTS' },
-  listMode: { fa: 'لیست / شبکه', en: 'LIST/GRID' },
-  gridMode: { fa: 'شبکه / لیست', en: 'GRID/LIST' },
+  listMode: { fa: 'نمای شبکه‌ای', en: 'GRID' },
+  gridMode: { fa: 'نمای نواری', en: 'CAROUSEL' },
   about: { fa: 'درباره من', en: 'ABOUT' },
-  contact: { fa: 'شروع پروژه', en: "LET'S TALK" },
+  contact: { fa: 'تماس', en: "CONTACT" },
   sfx: { fa: 'صدا', en: 'SFX' },
   hub: { fa: 'گالری سایت‌های خلاقانه', en: 'CREATIVE WEB SHOWCASE' },
   brand: { fa: 'AMIR AI', en: 'AMIR AI' },
   copy: { fa: '©۱۴۰۵', en: '©2026' },
   close: { fa: 'بستن', en: 'CLOSE' },
   projectPrefix: { fa: 'نمونه‌کار', en: 'PROJECT' },
-  toastProjects: {
-    fa: 'AMIR AI — ۱۰ نمونه وب‌سایت خلاقانه',
-    en: 'AMIR AI — 10 CREATIVE WEBSITES',
-  },
-  toastAbout: {
-    fa: 'AMIR AI · طراحی و توسعه وب‌سایت‌های خلاقانه',
-    en: 'AMIR AI · CREATIVE WEB STUDIO',
-  },
-  toastContact: {
-    fa: 'HELLO@AMIR.AI',
-    en: 'HELLO@AMIR.AI',
-  },
 };
 
 export function toPersianDigits(n: string): string {

@@ -1,10 +1,11 @@
+import { Moon, Sun, ArrowUpRight, Phone, MessageCircle, UserRoundPlus, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   CROSS_VIDEO_URL,
   EXPERIMENTS,
-  PALETTES,
+
   UI_COPY,
-  toPersianDigits,
+  posters,
   type Lang,
 } from './experiments';
 import { LinearText } from './LinearText';
@@ -14,32 +15,78 @@ import { VektorGallery, type VektorGalleryHandle } from './VektorGallery';
 const BLOCK_COUNT = 35; // 5 cols x 7 rows
 
 export default function App() {
+  const [loaded, setLoaded] = useState(0);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    const timeout = window.setTimeout(() => { if (active) setFailed(true); }, 30000);
+    Promise.all(EXPERIMENTS.map(async (project, index) => {
+      const poster = posters[index];
+      poster.src = project.cardUrl;
+      await poster.decode();
+      if (active) setLoaded(count => count + 1);
+    })).catch(() => { if (active) setFailed(true); })
+      .finally(() => window.clearTimeout(timeout));
+    return () => { active = false; window.clearTimeout(timeout); };
+  }, [attempt]);
+
+  if (loaded === EXPERIMENTS.length) return <Portfolio />;
+  return <main className="loading" role="status">
+    <b>AMIR AI</b>
+    <progress value={loaded} max={EXPERIMENTS.length} />
+    {failed ? <button onClick={() => {
+      setLoaded(0);
+      setFailed(false);
+      setAttempt(n => n + 1);
+    }}>بارگذاری دوباره</button> : <span>{Math.round(loaded * 100 / EXPERIMENTS.length)}%</span>}
+  </main>;
+}
+
+function Portfolio() {
+  const [lang, setLang] = useState<Lang>("fa");
   const galleryRef = useRef<VektorGalleryHandle | null>(null);
   const crossVideoRef = useRef<HTMLVideoElement | null>(null);
   const scrambleRef = useRef<HTMLSpanElement | null>(null);
   const staticTitleRef = useRef<HTMLSpanElement | null>(null);
-  const toastTimerRef = useRef<number | null>(null);
+  const bio = useRef<HTMLDialogElement>(null);
+  const [panel, setPanel] = useState<'about' | 'contact' | null>(null);
+  const [light, setLight] = useState(() => localStorage.getItem('amir.theme') === 'light');
+  const fa = lang === 'fa';
+  const themeLabel = light ? (fa ? 'حالت تاریک' : 'Dark mode') : (fa ? 'حالت روشن' : 'Light mode');
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = light ? 'light' : 'dark';
+    localStorage.setItem('amir.theme', light ? 'light' : 'dark');
+  }, [light]);
+
+  function switchTheme() {
+    setLight(value => !value);
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const root = document.getElementById('root');
+      root?.classList.add('glitch');
+      window.setTimeout(() => root?.classList.remove('glitch'), 280);
+      document.getElementById('root')?.animate(
+        [0, -4, 3, -1, 0].map(x => ({ transform: `translateX(${x}px)` })),
+        { duration: 230, easing: 'steps(2)' }
+      );
+    }
+  }
+
   const blockTimersRef = useRef<number[]>([]);
 
-  const [lang, setLang] = useState<Lang>('fa');
   const [gridMode, setGridMode] = useState(false);
   const [centerIndex, setCenterIndex] = useState(0);
-  const [activePalette, setActivePalette] = useState('GREEN');
   const [sfxOn, setSfxOn] = useState(false);
   const sfxOnRef = useRef(false);
-
-  const [toastKey, setToastKey] = useState<'toastProjects' | 'toastAbout' | 'toastContact' | null>(
-    null
-  );
-  const [toastVisible, setToastVisible] = useState(false);
 
   const [selectedExp, setSelectedExp] = useState<number | null>(null);
   const [goneBlocks, setGoneBlocks] = useState<boolean[]>(() => Array(BLOCK_COUNT).fill(false));
 
-  const paletteRgb = useMemo<[number, number, number]>(() => {
-    const found = PALETTES.find((p) => p.name === activePalette);
-    return found ? found.rgb : PALETTES[2].rgb;
-  }, [activePalette]);
+  const paletteRgb = useMemo<[number, number, number]>(
+    () => light ? [0.915, 0.91, 0.89] : [0.059, 0.055, 0.078], [light]
+  );
 
   useEffect(() => {
     document.documentElement.lang = lang;
@@ -49,15 +96,6 @@ export default function App() {
         ? 'AMIR AI — گالری سایت‌های خلاقانه'
         : 'AMIR AI — Creative Web Showcase';
   }, [lang]);
-
-  const showToast = useCallback((key: 'toastProjects' | 'toastAbout' | 'toastContact') => {
-    setToastKey(key);
-    setToastVisible(true);
-    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
-    toastTimerRef.current = window.setTimeout(() => {
-      setToastVisible(false);
-    }, 1800);
-  }, []);
 
   const clearBlockTimers = useCallback(() => {
     for (const id of blockTimersRef.current) window.clearTimeout(id);
@@ -133,26 +171,18 @@ export default function App() {
 
   useEffect(() => {
     return () => {
-      if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
       clearBlockTimers();
     };
   }, [clearBlockTimers]);
 
   const currentExp = selectedExp !== null ? EXPERIMENTS[selectedExp] : null;
-  const formattedIndexNum =
-    selectedExp !== null ? String(selectedExp + 1).padStart(2, '0') : '01';
-  const overlayIndexText =
-    lang === 'fa'
-      ? `${UI_COPY.projectPrefix.fa} ${toPersianDigits(formattedIndexNum)}`
-      : `${UI_COPY.projectPrefix.en} ${formattedIndexNum}`;
-
   return (
     <>
       <VektorGallery
         lang={lang}
         ref={galleryRef}
         gridMode={gridMode}
-        overlayOpen={selectedExp !== null}
+        overlayOpen={selectedExp !== null || panel !== null}
         paletteRgb={paletteRgb}
         crossVideoRef={crossVideoRef}
         scrambleRef={scrambleRef}
@@ -161,15 +191,9 @@ export default function App() {
         onSelectExperiment={handleSelectExperiment}
       />
 
-      {/* Top Navigation */}
-      <button
-        type="button"
-        className="vl-link vl-nav-lab"
-        onClick={() => showToast('toastProjects')}
-      >
-        <LinearText text={UI_COPY.projects[lang]} lang={lang} />
+      <button type="button" className="theme-toggle" aria-label={themeLabel} title={themeLabel} onClick={switchTheme}>
+        {light ? <Moon size={19} /> : <Sun size={20} />}
       </button>
-
       <button
         type="button"
         className="vl-link vl-nav-mode"
@@ -195,7 +219,7 @@ export default function App() {
       <button
         type="button"
         className="vl-link vl-nav-about"
-        onClick={() => showToast('toastAbout')}
+        onClick={() => { setPanel('about'); bio.current?.showModal(); }}
       >
         <LinearText text={UI_COPY.about[lang]} lang={lang} />
       </button>
@@ -203,7 +227,7 @@ export default function App() {
       <button
         type="button"
         className="vl-link vl-nav-talk"
-        onClick={() => showToast('toastContact')}
+        onClick={() => { setPanel('contact'); bio.current?.showModal(); }}
       >
         <LinearText text={UI_COPY.contact[lang]} lang={lang} />
       </button>
@@ -267,7 +291,7 @@ export default function App() {
       <div className={`vl-rule ${gridMode ? 'is-grid-hidden' : ''}`} aria-hidden="true">
         <div
           className="vl-rule-track"
-          style={{ transform: `translateX(${(centerIndex / 9) * 100}%)` }}
+          style={{ transform: `translateX(${(centerIndex / (EXPERIMENTS.length - 1)) * 100}%)` }}
         >
           <span className="vl-rule-tick" />
         </div>
@@ -300,42 +324,26 @@ export default function App() {
         <LinearText text={UI_COPY.sfx[lang]} lang={lang} />
       </button>
 
-      <span className="vl-ui-text vl-foot-hub">
-        <LinearText text={UI_COPY.hub[lang]} lang={lang} />
-      </span>
-
-      <span className="vl-ui-text vl-foot-brand">AMIR AI</span>
-
-      <span className="vl-ui-text vl-foot-copy">
-        <LinearText text={UI_COPY.copy[lang]} lang={lang} />
-      </span>
-
-      <div className="vl-palette" role="group" aria-label="Background palette">
-        {PALETTES.map((p) => {
-          const isActive = p.name === activePalette;
-          return (
-            <button
-              key={p.name}
-              type="button"
-              className={`vl-palette-btn ${isActive ? 'is-active' : ''}`}
-              onClick={() => setActivePalette(p.name)}
-              aria-pressed={isActive}
-            >
-              {isActive && (
-                <span className="vl-palette-dot" aria-hidden="true">
-                  ▪
-                </span>
-              )}
-              <LinearText text={p.label[lang]} lang={lang} />
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Toast */}
-      <div className={`vl-toast ${toastVisible ? 'is-open' : ''}`} role="status" aria-live="polite">
-        {toastKey ? <LinearText text={UI_COPY[toastKey][lang]} lang={lang} /> : null}
-      </div>
+      <dialog className="bio" ref={bio} dir={fa ? 'rtl' : 'ltr'} aria-labelledby="bio-title"
+        onClose={() => setPanel(null)} onClick={event => {
+          if (event.target === event.currentTarget) bio.current?.close();
+        }}>
+        <article>
+          <button className="bio-close" aria-label={UI_COPY.close[lang]} onClick={() => bio.current?.close()}><X size={20}/></button>
+          <h2 id="bio-title">{fa ? 'امیرحسین شربتی' : 'Amirhossein Sharbati'}</h2>
+          {panel === 'about' && <>
+            <p>{fa ? 'متولد ۱۳۷۹، متخصص هوش مصنوعی و طراحی ایجنت‌های انعطاف‌پذیر هستم. از سال ۱۴۰۱ طراحی وب و برنامه‌نویسی را شروع کردم و از سال ۱۴۰۳ به‌صورت تخصصی در حوزهٔ هوش مصنوعی فعالیت می‌کنم.' : 'Born in 1379 (Solar Hijri), I specialize in AI and adaptable agents. I started web design and programming in 1401 and began specializing in AI in 1403.'}</p>
+            <p className="skills" lang="en" dir="ltr">AI-powered web, chatbot, and workflow automation—plus agent-based video content.</p>
+            <p>{fa ? 'به تجربه‌های کاری تازه و کشف حوزه‌های ناشناخته علاقه‌مندم.' : 'I enjoy new work experiences and exploring unfamiliar fields.'}</p>
+          </>}
+          <a className="phone" dir="ltr" href="tel:+989115139968">0911 513 9968</a>
+          <div className="contact-actions">
+            <a href="https://wa.me/989115139968" target="_blank" rel="noopener noreferrer"><MessageCircle/>{fa ? 'واتساپ' : 'WhatsApp'}</a>
+            <a href="tel:+989115139968"><Phone/>{fa ? 'تماس مستقیم' : 'Call'}</a>
+            <a href="./amir.vcf" download="Amirhossein-Sharbati.vcf"><UserRoundPlus/>{fa ? 'ذخیره مخاطب' : 'Save contact'}</a>
+          </div>
+        </article>
+      </dialog>
 
       {/* Detail Overlay */}
       <div
@@ -386,19 +394,17 @@ export default function App() {
               </div>
             </div>
 
-            <div className="vl-overlay-info">
-              <div className="vl-overlay-index">
-                <LinearText text={overlayIndexText} lang={lang} />
-              </div>
+            <div className="vl-overlay-info" dir={fa ? "rtl" : "ltr"}>
               <h2 className="vl-overlay-title">
                 <LinearText text={currentExp.label[lang]} lang={lang} block />
               </h2>
               <p className="vl-overlay-desc">
                 <LinearText text={currentExp.description[lang]} lang={lang} block />
               </p>
+              <strong className="vpn">{fa ? 'قبل از مشاهدهٔ پروژه حتماً فیلترشکن‌تان را روشن کنید.' : 'Please turn on your VPN before viewing the project.'}</strong>
               {currentExp.siteUrl && (
                 <a className="project-link" href={currentExp.siteUrl} target="_blank" rel="noopener noreferrer">
-                  {lang === 'fa' ? 'مشاهدهٔ سایت' : 'Visit website'} ↗
+                  {fa ? 'مشاهدهٔ پروژه' : 'View project'} <ArrowUpRight size={19}/>
                 </a>
               )}
             </div>

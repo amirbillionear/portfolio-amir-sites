@@ -1,7 +1,7 @@
 import { useEffect, useImperativeHandle, useRef, forwardRef } from 'react';
 import * as THREE from 'three';
 import { initCanvas2DFallback } from './canvasFallback';
-import { playPreview, EXPERIMENTS, randomScrambleCode, type Lang } from './experiments';
+import { posters, playPreview, EXPERIMENTS, randomScrambleCode, type Lang } from './experiments';
 
 export interface VektorGalleryHandle {
   jumpAhead: (cards: number) => void;
@@ -19,7 +19,7 @@ interface VektorGalleryProps {
   onSelectExperiment: (expIndex: number) => void;
 }
 
-const CARD_COUNT = 30;
+const CARD_COUNT = EXPERIMENTS.length * 3;
 const EXP_COUNT = EXPERIMENTS.length;
 
 function smoothstep(edge0: number, edge1: number, x: number): number {
@@ -501,8 +501,8 @@ export const VektorGallery = forwardRef<VektorGalleryHandle, VektorGalleryProps>
 
       const computeGridRects = (): Array<[number, number, number, number]> => {
         const isMob = W < 760;
-        const cols = isMob ? 2 : 5;
-        const rows = isMob ? 5 : 2;
+        const cols = isMob ? 2 : 4;
+        const rows = Math.ceil(EXP_COUNT / cols);
         const gapX = isMob ? W * 0.05 : W * 0.016;
         const gapY = isMob ? H * 0.02 : H * 0.036;
         let gw = isMob ? W * 0.34 : W * 0.13;
@@ -662,44 +662,34 @@ export const VektorGallery = forwardRef<VektorGalleryHandle, VektorGalleryProps>
       });
       postScene.add(new THREE.Mesh(postGeo, postMat));
 
-      const loader = new THREE.TextureLoader();
-      loader.setCrossOrigin('anonymous');
       const previews: Array<ReturnType<typeof playPreview>> = [];
       const loadedTextures: THREE.Texture[] = [];
 
       EXPERIMENTS.forEach((exp, expIdx) => {
-        loader.load(
-          exp.cardUrl,
-          (tex) => {
-            tex.minFilter = THREE.LinearFilter;
-            tex.magFilter = THREE.LinearFilter;
-            tex.generateMipmaps = false;
-            tex.needsUpdate = true;
-            loadedTextures.push(tex);
-            const img = tex.image as HTMLImageElement | undefined;
-            const aspect = img && img.width > 0 && img.height > 0 ? img.width / img.height : 0.68;
-            if (exp.videoUrl && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-              previews.push(playPreview(expIdx, exp.videoUrl, video => {
-                const texture = new THREE.VideoTexture(video);
-                loadedTextures.push(texture);
-                for (const card of cards) {
-                  if (card.expIdx === expIdx) card.material.uniforms.uTex.value = texture;
-                }
-              }));
+        const tex = new THREE.Texture(posters[expIdx]);
+        tex.minFilter = THREE.LinearFilter;
+        tex.magFilter = THREE.LinearFilter;
+        tex.generateMipmaps = false;
+        tex.needsUpdate = true;
+        loadedTextures.push(tex);
+        const img = tex.image as HTMLImageElement | undefined;
+        const aspect = img && img.width > 0 && img.height > 0 ? img.width / img.height : 0.68;
+        if (exp.videoUrl && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          previews.push(playPreview(expIdx, exp.videoUrl, video => {
+            const texture = new THREE.VideoTexture(video);
+            loadedTextures.push(texture);
+            for (const card of cards) {
+              if (card.expIdx === expIdx) card.material.uniforms.uTex.value = texture;
             }
-            for (const c of cards) {
-              if (c.expIdx === expIdx) {
-                c.material.uniforms.uTex.value = tex;
-                c.material.uniforms.uLoaded.value = 1;
-                c.material.uniforms.uTexAspect.value = aspect;
-              }
-            }
-          },
-          undefined,
-          () => {
-            // Keep flat fallback color on load error
+          }));
+        }
+        for (const c of cards) {
+          if (c.expIdx === expIdx) {
+            c.material.uniforms.uTex.value = tex;
+            c.material.uniforms.uLoaded.value = 1;
+            c.material.uniforms.uTexAspect.value = aspect;
           }
-        );
+        }
       });
 
       let pos = 0.5 * metrics.pitchFrac - 0.002;
@@ -997,9 +987,7 @@ export const VektorGallery = forwardRef<VektorGalleryHandle, VektorGalleryProps>
         if (Math.abs(targetGrid - gridProgress) < 0.0005) gridProgress = targetGrid;
 
         const pTarget = paletteTargetRef.current;
-        currentBase.x += (pTarget[0] - currentBase.x) * 0.05;
-        currentBase.y += (pTarget[1] - currentBase.y) * 0.05;
-        currentBase.z += (pTarget[2] - currentBase.z) * 0.05;
+        currentBase.set(...pTarget);
 
         bgMat.uniforms.uTime.value = elapsedSec;
         postMat.uniforms.uTime.value = elapsedSec;

@@ -1,4 +1,4 @@
-import { playPreview, EXPERIMENTS, randomScrambleCode, type Lang } from './experiments';
+import { posters, playPreview, EXPERIMENTS, randomScrambleCode, type Lang } from './experiments';
 
 interface FallbackOptions {
   mount: HTMLDivElement;
@@ -21,7 +21,7 @@ export interface FallbackController {
   dispose: () => void;
 }
 
-const CARD_COUNT = 30;
+const CARD_COUNT = EXPERIMENTS.length * 3;
 const EXP_COUNT = EXPERIMENTS.length;
 
 function smoothstep(edge0: number, edge1: number, x: number): number {
@@ -135,8 +135,8 @@ export function initCanvas2DFallback(opts: FallbackOptions): FallbackController 
 
   const computeGridRects = (): Array<[number, number, number, number]> => {
     const isMob = W < 760;
-    const cols = isMob ? 2 : 5;
-    const rows = isMob ? 5 : 2;
+    const cols = isMob ? 2 : 4;
+    const rows = Math.ceil(EXP_COUNT / cols);
     const gapX = isMob ? W * 0.05 : W * 0.016;
     const gapY = isMob ? H * 0.02 : H * 0.036;
     let gw = isMob ? W * 0.34 : W * 0.13;
@@ -165,21 +165,9 @@ export function initCanvas2DFallback(opts: FallbackOptions): FallbackController 
   let metrics = getMetrics();
   let gridRects = computeGridRects();
 
-  // Load poster images with CORS safety
   const previews: Array<ReturnType<typeof playPreview>> = [];
   const videos = new Map<number, HTMLVideoElement>();
-  const images: Array<HTMLImageElement | null> = Array(EXP_COUNT).fill(null);
-  const imageLoaded: boolean[] = Array(EXP_COUNT).fill(false);
-
   EXPERIMENTS.forEach((exp, idx) => {
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.referrerPolicy = 'no-referrer';
-    img.onload = () => {
-      images[idx] = img;
-      imageLoaded[idx] = true;
-    };
-    img.src = exp.cardUrl;
     if (exp.videoUrl && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       previews.push(playPreview(idx, exp.videoUrl, video => videos.set(idx, video)));
     }
@@ -230,8 +218,7 @@ export function initCanvas2DFallback(opts: FallbackOptions): FallbackController 
   let hasReportedInitial = false;
   let wasScrambling = false;
 
-  const initBase = getPaletteRgb();
-  const currentBase: [number, number, number] = [initBase[0], initBase[1], initBase[2]];
+
 
   const cardPt = (card: Card2D, u: number, v: number): { x: number; y: number } => {
     const s = 1 + card.hover * 0.015;
@@ -516,10 +503,7 @@ export function initCanvas2DFallback(opts: FallbackOptions): FallbackController 
     gridProgress += (targetGrid - gridProgress) * (1 - Math.pow(0.88, dt * 60));
     if (Math.abs(targetGrid - gridProgress) < 0.0005) gridProgress = targetGrid;
 
-    const pTarget = getPaletteRgb();
-    currentBase[0] += (pTarget[0] - currentBase[0]) * 0.05;
-    currentBase[1] += (pTarget[1] - currentBase[1]) * 0.05;
-    currentBase[2] += (pTarget[2] - currentBase[2]) * 0.05;
+    const currentBase = getPaletteRgb();
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
@@ -599,8 +583,8 @@ export function initCanvas2DFallback(opts: FallbackOptions): FallbackController 
       drawRoundedRectPath(ctx, tl.x, tl.y, cw, ch, radius);
       ctx.clip();
 
-      const img = images[c.expIdx];
-      if (imageLoaded[c.expIdx] && img && img.naturalWidth > 0) {
+      const img = posters[c.expIdx];
+      if (img.naturalWidth > 0) {
         const imgAspect = img.naturalWidth / img.naturalHeight;
         const cardAspect = cw / ch;
         let sx = 0;
