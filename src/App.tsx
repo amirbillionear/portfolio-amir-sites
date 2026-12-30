@@ -354,12 +354,28 @@ export default function App() {
         {currentExp && (
           <>
             <div className="vl-overlay-media" data-preview={currentExp.videoUrl ? "wide" : undefined}>
-              <img
-                src={currentExp.detailUrl}
-                alt={currentExp.label[lang]}
-                className="vl-overlay-img"
-                referrerPolicy="no-referrer"
-              />
+              {currentExp.videoUrl ? (
+                <video
+                  className="vl-overlay-img"
+                  src={currentExp.videoUrl}
+                  poster={currentExp.cardUrl}
+                  aria-label={currentExp.label[lang]}
+                  muted
+                  playsInline
+                  autoPlay
+                  loop
+                  onError={event => {
+                    event.currentTarget.poster = currentExp.detailUrl;
+                  }}
+                />
+              ) : (
+                <img
+                  src={currentExp.detailUrl}
+                  alt={currentExp.label[lang]}
+                  className="vl-overlay-img"
+                  referrerPolicy="no-referrer"
+                />
+              )}
               <div className="vl-overlay-blocks" aria-hidden="true">
                 {goneBlocks.map((gone, idx) => (
                   <div

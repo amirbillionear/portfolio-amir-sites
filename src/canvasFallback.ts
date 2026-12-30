@@ -166,7 +166,7 @@ export function initCanvas2DFallback(opts: FallbackOptions): FallbackController 
   let gridRects = computeGridRects();
 
   // Load poster images with CORS safety
-  const stopVideos: Array<() => void> = [];
+  const previews: Array<ReturnType<typeof playPreview>> = [];
   const videos = new Map<number, HTMLVideoElement>();
   const images: Array<HTMLImageElement | null> = Array(EXP_COUNT).fill(null);
   const imageLoaded: boolean[] = Array(EXP_COUNT).fill(false);
@@ -181,7 +181,7 @@ export function initCanvas2DFallback(opts: FallbackOptions): FallbackController 
     };
     img.src = exp.cardUrl;
     if (exp.videoUrl && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      stopVideos.push(playPreview(exp.videoUrl, video => videos.set(idx, video)));
+      previews.push(playPreview(exp.videoUrl, video => videos.set(idx, video)));
     }
   });
 
@@ -487,6 +487,11 @@ export function initCanvas2DFallback(opts: FallbackOptions): FallbackController 
 
   const renderFrame = (nowMs: number) => {
     if (disposed || !ctx) return;
+    for (const preview of previews) preview.setSuspended(getOverlayOpen());
+    if (getOverlayOpen()) {
+      frameId = requestAnimationFrame(renderFrame);
+      return;
+    }
     if (startTimeMs === 0) {
       startTimeMs = nowMs;
       lastTimeMs = nowMs;
@@ -698,7 +703,7 @@ export function initCanvas2DFallback(opts: FallbackOptions): FallbackController 
     triggerLangSwap,
     dispose: () => {
       disposed = true;
-      for (const stop of stopVideos) stop();
+      for (const preview of previews) preview.dispose();
       cancelAnimationFrame(frameId);
       window.removeEventListener('wheel', onWheel);
       canvas.removeEventListener('pointerdown', onPointerDown);

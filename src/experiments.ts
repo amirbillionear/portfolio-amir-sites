@@ -136,7 +136,7 @@ EXPERIMENTS[0] = {
   },
   cardUrl: './previews/promawin.jpg',
   detailUrl: './previews/promawin.gif',
-  videoUrl: './previews/promawin.webm',
+  videoUrl: './previews/promawin-smooth.mp4',
   siteUrl: 'https://sharbati411-cyber.github.io/promawin/',
 };
 
@@ -226,9 +226,18 @@ export function playPreview(url: string, onReady: (video: HTMLVideoElement) => v
   video.src = url;
   video.addEventListener('playing', () => onReady(video), { once: true });
   video.play().catch(() => { /* Keep the poster when autoplay is disabled. */ });
-  return () => {
-    video.pause();
-    video.removeAttribute('src');
-    video.load();
+  let suspended = false;
+  return {
+    setSuspended(next: boolean) {
+      if (next === suspended) return;
+      suspended = next;
+      if (next) video.pause();
+      else video.play().catch(() => {});
+    },
+    dispose() {
+      video.pause();
+      video.removeAttribute('src');
+      video.load();
+    },
   };
 }

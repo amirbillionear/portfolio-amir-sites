@@ -664,7 +664,7 @@ export const VektorGallery = forwardRef<VektorGalleryHandle, VektorGalleryProps>
 
       const loader = new THREE.TextureLoader();
       loader.setCrossOrigin('anonymous');
-      const stopVideos: Array<() => void> = [];
+      const previews: Array<ReturnType<typeof playPreview>> = [];
       const loadedTextures: THREE.Texture[] = [];
 
       EXPERIMENTS.forEach((exp, expIdx) => {
@@ -679,7 +679,7 @@ export const VektorGallery = forwardRef<VektorGalleryHandle, VektorGalleryProps>
             const img = tex.image as HTMLImageElement | undefined;
             const aspect = img && img.width > 0 && img.height > 0 ? img.width / img.height : 0.68;
             if (exp.videoUrl && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-              stopVideos.push(playPreview(exp.videoUrl, video => {
+              previews.push(playPreview(exp.videoUrl, video => {
                 const texture = new THREE.VideoTexture(video);
                 loadedTextures.push(texture);
                 for (const card of cards) {
@@ -966,6 +966,11 @@ export const VektorGallery = forwardRef<VektorGalleryHandle, VektorGalleryProps>
 
       const renderFrame = (nowMs: number) => {
         if (disposed) return;
+        for (const preview of previews) preview.setSuspended(overlayOpenRef.current);
+        if (overlayOpenRef.current) {
+          frameId = requestAnimationFrame(renderFrame);
+          return;
+        }
         if (startTimeMs === 0) {
           startTimeMs = nowMs;
           lastTimeMs = nowMs;
@@ -1164,7 +1169,7 @@ export const VektorGallery = forwardRef<VektorGalleryHandle, VektorGalleryProps>
         postGeo.dispose();
         postMat.dispose();
         dummyTex.dispose();
-        for (const stop of stopVideos) stop();
+        for (const preview of previews) preview.dispose();
         for (const tex of loadedTextures) tex.dispose();
         renderTarget.dispose();
         renderer.dispose();
