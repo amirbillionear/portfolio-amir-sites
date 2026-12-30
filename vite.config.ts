@@ -7,6 +7,13 @@ import {defineConfig} from 'vite';
 export default defineConfig(() => {
   return {
     plugins: [
+      {
+        name: 'source-html',
+        transformIndexHtml: {
+          order: 'pre',
+          handler: () => fs.readFileSync(path.resolve(__dirname, 'index.source.html'), 'utf8'),
+        },
+      },
       react(),
       tailwindcss(),
       // Copies src/assets into dist/ so root-relative URLs like
