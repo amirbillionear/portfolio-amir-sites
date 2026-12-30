@@ -353,7 +353,7 @@ export default function App() {
 
         {currentExp && (
           <>
-            <div className="vl-overlay-media">
+            <div className="vl-overlay-media" data-preview={currentExp.videoUrl ? "wide" : undefined}>
               <img
                 src={currentExp.detailUrl}
                 alt={currentExp.label[lang]}
@@ -380,6 +380,11 @@ export default function App() {
               <p className="vl-overlay-desc">
                 <LinearText text={currentExp.description[lang]} lang={lang} block />
               </p>
+              {currentExp.siteUrl && (
+                <a className="project-link" href={currentExp.siteUrl} target="_blank" rel="noopener noreferrer">
+                  {lang === 'fa' ? 'مشاهدهٔ سایت' : 'Visit website'} ↗
+                </a>
+              )}
             </div>
           </>
         )}

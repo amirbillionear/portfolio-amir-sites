@@ -1,4 +1,4 @@
-import { EXPERIMENTS, randomScrambleCode, type Lang } from './experiments';
+import { playPreview, EXPERIMENTS, randomScrambleCode, type Lang } from './experiments';
 
 interface FallbackOptions {
   mount: HTMLDivElement;
@@ -166,6 +166,8 @@ export function initCanvas2DFallback(opts: FallbackOptions): FallbackController 
   let gridRects = computeGridRects();
 
   // Load poster images with CORS safety
+  const stopVideos: Array<() => void> = [];
+  const videos = new Map<number, HTMLVideoElement>();
   const images: Array<HTMLImageElement | null> = Array(EXP_COUNT).fill(null);
   const imageLoaded: boolean[] = Array(EXP_COUNT).fill(false);
 
@@ -178,6 +180,9 @@ export function initCanvas2DFallback(opts: FallbackOptions): FallbackController 
       imageLoaded[idx] = true;
     };
     img.src = exp.cardUrl;
+    if (exp.videoUrl && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      stopVideos.push(playPreview(exp.videoUrl, video => videos.set(idx, video)));
+    }
   });
 
   const initialLang = getLang();
@@ -597,7 +602,7 @@ export function initCanvas2DFallback(opts: FallbackOptions): FallbackController 
           sw = img.naturalHeight * cardAspect;
           sx = (img.naturalWidth - sw) * 0.5;
         }
-        ctx.drawImage(img, sx, sy, sw, sh, tl.x, tl.y, cw, ch);
+        ctx.drawImage(videos.get(c.expIdx) ?? img, sx, sy, sw, sh, tl.x, tl.y, cw, ch);
       } else {
         ctx.fillStyle = 'rgb(13,13,15)';
         ctx.fillRect(tl.x, tl.y, cw, ch);
@@ -693,6 +698,7 @@ export function initCanvas2DFallback(opts: FallbackOptions): FallbackController 
     triggerLangSwap,
     dispose: () => {
       disposed = true;
+      for (const stop of stopVideos) stop();
       cancelAnimationFrame(frameId);
       window.removeEventListener('wheel', onWheel);
       canvas.removeEventListener('pointerdown', onPointerDown);

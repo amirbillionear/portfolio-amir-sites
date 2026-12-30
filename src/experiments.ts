@@ -7,6 +7,8 @@ export interface Experiment {
   description: Record<Lang, string>;
   cardUrl: string;
   detailUrl: string;
+  videoUrl?: string;
+  siteUrl?: string;
 }
 
 const PNG_BASE =
@@ -124,6 +126,20 @@ export const EXPERIMENTS: Experiment[] = RAW_EXPERIMENTS.map((item) => ({
   detailUrl: proxiedImage(item.id, 1100),
 }));
 
+EXPERIMENTS[0] = {
+  id: 'promawin',
+  label: { fa: 'لومن فریم', en: 'LUMEN FRAME' },
+  cardLabel: { fa: 'لومن فریم ۰۱', en: 'LUMEN 01' },
+  description: {
+    fa: 'مدل در و نوع شیشه را روی نمای خانه انتخاب کنید و نتیجه را در نور روز و شب ببینید.',
+    en: 'Choose a door and glazing for the house, then see the facade in daylight and at night.',
+  },
+  cardUrl: './previews/promawin.jpg',
+  detailUrl: './previews/promawin.gif',
+  videoUrl: './previews/promawin.webm',
+  siteUrl: 'https://sharbati411-cyber.github.io/promawin/',
+};
+
 export const CROSS_VIDEO_URL =
   'https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261119_115952_fb332608-6f05-451c-9416-bbba87baffce.mp4';
 
@@ -200,4 +216,19 @@ export function randomScrambleCode(lang: Lang): string {
     b += SCRAMBLE_EN[Math.floor(Math.random() * SCRAMBLE_EN.length)];
   }
   return `${a} ${b}`;
+}
+
+export function playPreview(url: string, onReady: (video: HTMLVideoElement) => void) {
+  const video = document.createElement('video');
+  video.muted = true;
+  video.loop = true;
+  video.playsInline = true;
+  video.src = url;
+  video.addEventListener('playing', () => onReady(video), { once: true });
+  video.play().catch(() => { /* Keep the poster when autoplay is disabled. */ });
+  return () => {
+    video.pause();
+    video.removeAttribute('src');
+    video.load();
+  };
 }

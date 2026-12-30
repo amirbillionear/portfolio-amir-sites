@@ -821,3 +821,18 @@ body,
     font-size: 8.2vw;
   }
 }
+
+.vl-overlay-media[data-preview="wide"] {
+  width: min(52vw, 108vh);
+  height: auto;
+  aspect-ratio: 8 / 5;
+}
+.project-link {
+  color: var(--txt);
+  text-decoration: underline;
+  text-underline-offset: 6px;
+  padding-block: 10px;
+}
+@media (max-width: 759px) {
+  .vl-overlay-media[data-preview="wide"] { width: min(86vw, 68vh); }
+}

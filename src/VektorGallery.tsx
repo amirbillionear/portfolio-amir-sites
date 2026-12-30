@@ -1,7 +1,7 @@
 import { useEffect, useImperativeHandle, useRef, forwardRef } from 'react';
 import * as THREE from 'three';
 import { initCanvas2DFallback } from './canvasFallback';
-import { EXPERIMENTS, randomScrambleCode, type Lang } from './experiments';
+import { playPreview, EXPERIMENTS, randomScrambleCode, type Lang } from './experiments';
 
 export interface VektorGalleryHandle {
   jumpAhead: (cards: number) => void;
@@ -664,6 +664,7 @@ export const VektorGallery = forwardRef<VektorGalleryHandle, VektorGalleryProps>
 
       const loader = new THREE.TextureLoader();
       loader.setCrossOrigin('anonymous');
+      const stopVideos: Array<() => void> = [];
       const loadedTextures: THREE.Texture[] = [];
 
       EXPERIMENTS.forEach((exp, expIdx) => {
@@ -677,6 +678,15 @@ export const VektorGallery = forwardRef<VektorGalleryHandle, VektorGalleryProps>
             loadedTextures.push(tex);
             const img = tex.image as HTMLImageElement | undefined;
             const aspect = img && img.width > 0 && img.height > 0 ? img.width / img.height : 0.68;
+            if (exp.videoUrl && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+              stopVideos.push(playPreview(exp.videoUrl, video => {
+                const texture = new THREE.VideoTexture(video);
+                loadedTextures.push(texture);
+                for (const card of cards) {
+                  if (card.expIdx === expIdx) card.material.uniforms.uTex.value = texture;
+                }
+              }));
+            }
             for (const c of cards) {
               if (c.expIdx === expIdx) {
                 c.material.uniforms.uTex.value = tex;
@@ -1154,6 +1164,7 @@ export const VektorGallery = forwardRef<VektorGalleryHandle, VektorGalleryProps>
         postGeo.dispose();
         postMat.dispose();
         dummyTex.dispose();
+        for (const stop of stopVideos) stop();
         for (const tex of loadedTextures) tex.dispose();
         renderTarget.dispose();
         renderer.dispose();
