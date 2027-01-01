@@ -69,7 +69,22 @@ export const EXPERIMENTS: Experiment[] = [
     fa: 'رنگ بدنه، رینگ‌ها و طراحی کابین وانتا آر را انتخاب کنید و ترکیب نهایی را ببینید.',
     en: 'Choose a paint finish, wheels and cabin trim for the Vanta R, then review your configuration.',
   }),
-
+  walkthrough('halden', 'tower/', { fa: 'هالدن پیکز', en: 'HALDEN PEAKS' }, {
+    fa: 'از نمای برج در میان کاج‌ها به شاله‌ها و امکانات اقامتگاه کوهستانی هالدن پیکز سر بزنید.',
+    en: 'Explore the mountain tower, its chalets and the amenities at Halden Peaks.',
+  }),
+  walkthrough('sillage', 'perfiom2/?v=b490889', { fa: 'شیاژ', en: 'SILLAGE' }, {
+    fa: 'از میان پنج شیشهٔ عطر یکی را انتخاب کنید و با رایحه‌های مجموعهٔ شیاژ آشنا شوید.',
+    en: 'Select one of five bottles to discover the fragrances in the Sillage collection.',
+  }),
+  walkthrough('kvfreight', 'exports/', { fa: 'کی‌وی فریت', en: 'KV FREIGHT' }, {
+    fa: 'شبکهٔ حمل‌ونقل کی‌وی را روی کرهٔ زمین ببینید و خدمات هوایی، دریایی و زمینی را مرور کنید.',
+    en: 'Explore the KV network on a globe and browse air, sea and road freight services.',
+  }),
+  walkthrough('safira', 'jewelry/', { fa: 'سافیرا', en: 'SAFIRA' }, {
+    fa: 'انگشتر یاقوت کبود سافیرا را از زاویه‌های مختلف ببینید و تراش سنگ و جزئیات رکاب را بررسی کنید.',
+    en: 'View the sapphire ring from different angles and inspect the cut of the stone and its setting.',
+  }),
 ];
 
 export const posters = EXPERIMENTS.map(() => new Image());
