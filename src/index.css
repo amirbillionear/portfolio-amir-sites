@@ -886,3 +886,9 @@ body,
   z-index: 999; pointer-events: none;
 }
 .scribble[hidden] { display: none; }
+.bio-heading { display: flex; align-items: center; gap: clamp(14px, 3vw, 24px); padding-inline-end: 36px; }
+.bio-heading img { width: clamp(76px, 22vw, 112px); height: auto; border-radius: 20px; }
+.bio-heading h2 { margin: 0; padding: 0; overflow-wrap: anywhere; }
+@media (max-width: 440px) {
+  .bio-heading { flex-direction: column; padding: 0; text-align: center; }
+}

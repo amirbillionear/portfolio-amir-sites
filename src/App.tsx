@@ -223,7 +223,10 @@ function Portfolio() {
         }}>
         <article>
           <button className="bio-close" aria-label={UI_COPY.close[lang]} onClick={() => bio.current?.close()}><X size={20}/></button>
-          <h2 id="bio-title">{fa ? 'امیرحسین شربتی' : 'Amirhossein Sharbati'}</h2>
+          <header className="bio-heading">
+            <img src="./amir-profile.webp" loading="lazy" decoding="async" alt="" width="112" height="128" />
+            <h2 id="bio-title">{fa ? 'امیرحسین شربتی' : 'Amirhossein Sharbati'}</h2>
+          </header>
             <p>{fa ? 'متولد ۱۳۷۹، متخصص هوش مصنوعی و طراحی ایجنت‌های انعطاف‌پذیر هستم. از سال ۱۴۰۱ طراحی وب و برنامه‌نویسی را شروع کردم و از سال ۱۴۰۳ به‌صورت تخصصی در حوزهٔ هوش مصنوعی فعالیت می‌کنم.' : 'Born in 1379 (Solar Hijri), I specialize in AI and adaptable agents. I started web design and programming in 1401 and began specializing in AI in 1403.'}</p>
             <p className="skills" lang="en" dir="ltr">AI-powered web, chatbot, and workflow automation—plus agent-based video content.</p>
             <p>{fa ? 'به تجربه‌های کاری تازه و کشف حوزه‌های ناشناخته علاقه‌مندم.' : 'I enjoy new work experiences and exploring unfamiliar fields.'}</p>
