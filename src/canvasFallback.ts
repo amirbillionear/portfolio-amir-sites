@@ -7,7 +7,6 @@ interface FallbackOptions {
   getGridMode: () => boolean;
   getOverlayOpen: () => boolean;
   getPaletteRgb: () => [number, number, number];
-  crossVideoRef: React.RefObject<HTMLVideoElement | null>;
   scrambleRef: React.RefObject<HTMLSpanElement | null>;
   staticTitleRef: React.RefObject<HTMLSpanElement | null>;
   onCenterChange: (expIndex: number, isInitial: boolean) => void;
@@ -34,10 +33,6 @@ function wrap(v: number, span: number): number {
   return r - span * 0.5;
 }
 
-function hash21(cx: number, cy: number, seed: number): number {
-  const n = Math.sin((cx + seed) * 127.1 + (cy + seed * 1.73) * 311.7) * 43758.5453123;
-  return n - Math.floor(n);
-}
 
 function drawRoundedRectPath(
   ctx: CanvasRenderingContext2D,
@@ -70,12 +65,6 @@ interface Card2D {
   labelTimer: number | null;
   x: number;
   hover: number;
-  rev: number;
-  revStartMs: number;
-  revDurMs: number;
-  introDone: boolean;
-  wasVisible: boolean;
-  seed: number;
   gridSlot: number;
   gr: [number, number, number, number];
 }
@@ -88,7 +77,6 @@ export function initCanvas2DFallback(opts: FallbackOptions): FallbackController 
     getGridMode,
     getOverlayOpen,
     getPaletteRgb,
-    crossVideoRef,
     scrambleRef,
     staticTitleRef,
     onCenterChange,
@@ -198,12 +186,6 @@ export function initCanvas2DFallback(opts: FallbackOptions): FallbackController 
       labelTimer: null,
       x: 0,
       hover: 0,
-      rev: 0,
-      revStartMs: 0,
-      revDurMs: 750,
-      introDone: false,
-      wasVisible: false,
-      seed: 1.7 + i * 3.13 + expIdx * 0.41,
       gridSlot: i < EXP_COUNT ? i : -1,
       gr: gridRects[expIdx],
     });
@@ -211,7 +193,6 @@ export function initCanvas2DFallback(opts: FallbackOptions): FallbackController 
 
   let pos = 0.5 * metrics.pitchFrac - 0.002;
   let target = pos;
-  let prevPos = pos;
   let gridProgress = getGridMode() ? 1 : 0;
   let centerExpIdx = 0;
   let frameCount = 0;
@@ -270,11 +251,6 @@ export function initCanvas2DFallback(opts: FallbackOptions): FallbackController 
     const nowMs = performance.now();
     for (const c of cards) {
       c.gridSlot = -1;
-      c.rev = 0;
-      c.revStartMs = nowMs + Math.random() * 120;
-      c.revDurMs = 750;
-      c.introDone = true;
-      c.seed = 1.7 + Math.random() * 90;
     }
     for (let expIdx = 0; expIdx < EXP_COUNT; expIdx++) {
       let bestCard = cards[expIdx];
@@ -477,10 +453,7 @@ export function initCanvas2DFallback(opts: FallbackOptions): FallbackController 
     const hovered = cards[hoveredCardIndex]?.expIdx;
     for (const preview of previews) {
       const focused = preview.index === (hovered ?? centerExpIdx);
-      const nearby = gridProgress < 0.5 && cards.some(card =>
-        card.wasVisible && card.expIdx === preview.index && Math.abs(card.x) < metrics.pitchFrac * 0.8
-      );
-      preview.setSuspended(getOverlayOpen() || (!focused && !nearby));
+      preview.setSuspended(getOverlayOpen() || document.hidden || !focused);
     }
     if (getOverlayOpen()) {
       frameId = requestAnimationFrame(renderFrame);
@@ -496,7 +469,6 @@ export function initCanvas2DFallback(opts: FallbackOptions): FallbackController 
     const elapsedSec = (nowMs - startTimeMs) / 1000;
     frameCount++;
 
-    prevPos = pos;
     pos += (target - pos) * (1 - Math.pow(1 - 0.12, dt * 30));
 
     const targetGrid = getGridMode() ? 1 : 0;
@@ -541,24 +513,6 @@ export function initCanvas2DFallback(opts: FallbackOptions): FallbackController 
         nextCenterExp = c.expIdx;
       }
 
-      const isVisibleNow = distAbs < 0.62;
-      if (!c.introDone) {
-        const introRev = Math.max(0, Math.min(1, (elapsedSec - 0.2 - distAbs * 0.8) / 0.9));
-        c.rev = introRev;
-        if (introRev >= 1 || gridProgress > 0.01) c.introDone = true;
-      } else {
-        if (isVisibleNow && !c.wasVisible && gridProgress < 0.5) {
-          c.revStartMs = nowMs + Math.random() * 120;
-          c.revDurMs = 750;
-          c.rev = 0;
-        }
-        if (c.revStartMs > 0) {
-          c.rev = Math.max(0, Math.min(1, (nowMs - c.revStartMs) / c.revDurMs));
-        } else if (c.introDone && c.rev < 1) {
-          c.rev = 1;
-        }
-      }
-      c.wasVisible = isVisibleNow;
 
       const wantHover = hoveredCardIndex === c.index ? 1 : 0;
       c.hover += (wantHover - c.hover) * (1 - Math.pow(0.82, dt * 60));
@@ -604,23 +558,6 @@ export function initCanvas2DFallback(opts: FallbackOptions): FallbackController 
         ctx.fillRect(tl.x, tl.y, cw, ch);
       }
 
-      // 5 x 7 block-reveal overlay
-      if (c.rev < 0.999) {
-        const cols = 5;
-        const rows = 7;
-        const cellW = cw / cols;
-        const cellH = ch / rows;
-        ctx.fillStyle = 'rgb(11, 11, 15)';
-        for (let r = 0; r < rows; r++) {
-          for (let col = 0; col < cols; col++) {
-            const thresh = hash21(col, rows - 1 - r, c.seed) * 0.92 + 0.04;
-            if (thresh > c.rev) {
-              ctx.fillRect(tl.x + col * cellW - 0.5, tl.y + r * cellH - 0.5, cellW + 1, cellH + 1);
-            }
-          }
-        }
-      }
-
       if (c.hover > 0.01) {
         ctx.fillStyle = `rgba(255,255,255,${(c.hover * 0.08).toFixed(3)})`;
         ctx.fillRect(tl.x, tl.y, cw, ch);
@@ -660,19 +597,6 @@ export function initCanvas2DFallback(opts: FallbackOptions): FallbackController 
         wasScrambling = false;
         scrambleEl.style.opacity = '0';
         staticEl.style.opacity = '1';
-      }
-    }
-
-    const video = crossVideoRef.current;
-    if (video) {
-      const scrollVel = Math.abs(pos - prevPos) / dt;
-      const nextRate = Math.max(1.0, Math.min(5.0, 1.0 + scrollVel * 4.5));
-      if (Math.abs(video.playbackRate - nextRate) > 0.05) {
-        try {
-          video.playbackRate = nextRate;
-        } catch {
-          // ignore
-        }
       }
     }
 

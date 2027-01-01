@@ -1,7 +1,6 @@
 import { Moon, Sun, ArrowUpRight, Phone, MessageCircle, UserRoundPlus, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  CROSS_VIDEO_URL,
   EXPERIMENTS,
 
   UI_COPY,
@@ -9,10 +8,7 @@ import {
   type Lang,
 } from './experiments';
 import { LinearText } from './LinearText';
-import { playBlip } from './sound';
 import { VektorGallery, type VektorGalleryHandle } from './VektorGallery';
-
-const BLOCK_COUNT = 35; // 5 cols x 7 rows
 
 export default function App() {
   const [loaded, setLoaded] = useState(0);
@@ -47,11 +43,10 @@ export default function App() {
 function Portfolio() {
   const [lang, setLang] = useState<Lang>("fa");
   const galleryRef = useRef<VektorGalleryHandle | null>(null);
-  const crossVideoRef = useRef<HTMLVideoElement | null>(null);
   const scrambleRef = useRef<HTMLSpanElement | null>(null);
   const staticTitleRef = useRef<HTMLSpanElement | null>(null);
   const bio = useRef<HTMLDialogElement>(null);
-  const [panel, setPanel] = useState<'about' | 'contact' | null>(null);
+  const [bioOpen, setBioOpen] = useState(false);
   const [light, setLight] = useState(() => localStorage.getItem('amir.theme') === 'light');
   const fa = lang === 'fa';
   const themeLabel = light ? (fa ? 'حالت تاریک' : 'Dark mode') : (fa ? 'حالت روشن' : 'Light mode');
@@ -61,28 +56,36 @@ function Portfolio() {
     localStorage.setItem('amir.theme', light ? 'light' : 'dark');
   }, [light]);
 
-  function switchTheme() {
-    setLight(value => !value);
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      const root = document.getElementById('root');
-      root?.classList.add('glitch');
-      window.setTimeout(() => root?.classList.remove('glitch'), 280);
-      document.getElementById('root')?.animate(
-        [0, -4, 3, -1, 0].map(x => ({ transform: `translateX(${x}px)` })),
-        { duration: 230, easing: 'steps(2)' }
-      );
+  const wipe = useRef<SVGSVGElement>(null);
+  async function switchTheme() {
+    const svg = wipe.current;
+    const toggle = () => setLight(value => !value);
+    if (!svg || matchMedia('(prefers-reduced-motion: reduce)').matches) return toggle();
+    if (svg.classList.contains('drawing')) return;
+    svg.classList.add('drawing');
+    try {
+      const strokes = [...svg.querySelectorAll('path')];
+      const draw = (start: number, end: number) => Promise.all(strokes.map((line, i) =>
+        line.animate([{strokeDashoffset: String(start)}, {strokeDashoffset: String(end)}],
+          {duration: 430, delay: i * 18, easing: 'ease-in-out', fill: 'both'}).finished));
+      await draw(1, 0);
+      toggle();
+      await new Promise(resolve => setTimeout(resolve, 85));
+      await draw(0, -1);
+    } finally {
+      svg.getAnimations({subtree:true}).forEach(animation => animation.cancel());
+      svg.classList.remove('drawing');
     }
   }
 
-  const blockTimersRef = useRef<number[]>([]);
+  const closeOverlay = useCallback(() => setSelectedExp(null), []);
+  const handleSelectExperiment = useCallback((index: number) => setSelectedExp(index), []);
+  const handleCenterChange = useCallback((index: number) => setCenterIndex(index), []);
 
   const [gridMode, setGridMode] = useState(false);
   const [centerIndex, setCenterIndex] = useState(0);
-  const [sfxOn, setSfxOn] = useState(false);
-  const sfxOnRef = useRef(false);
 
   const [selectedExp, setSelectedExp] = useState<number | null>(null);
-  const [goneBlocks, setGoneBlocks] = useState<boolean[]>(() => Array(BLOCK_COUNT).fill(false));
 
   const paletteRgb = useMemo<[number, number, number]>(
     () => light ? [0.915, 0.91, 0.89] : [0.059, 0.055, 0.078], [light]
@@ -97,64 +100,13 @@ function Portfolio() {
         : 'AMIR AI — Creative Web Showcase';
   }, [lang]);
 
-  const clearBlockTimers = useCallback(() => {
-    for (const id of blockTimersRef.current) window.clearTimeout(id);
-    blockTimersRef.current = [];
-  }, []);
-
-  const closeOverlay = useCallback(() => {
-    clearBlockTimers();
-    setSelectedExp(null);
-  }, [clearBlockTimers]);
-
-  const handleSelectExperiment = useCallback(
-    (expIndex: number) => {
-      clearBlockTimers();
-      setGoneBlocks(Array(BLOCK_COUNT).fill(false));
-      setSelectedExp(expIndex);
-      if (sfxOnRef.current) playBlip(440);
-
-      for (let i = 0; i < BLOCK_COUNT; i++) {
-        const delay = 300 + Math.random() * 700;
-        const tid = window.setTimeout(() => {
-          setGoneBlocks((prev) => {
-            const next = prev.slice();
-            next[i] = true;
-            return next;
-          });
-        }, delay);
-        blockTimersRef.current.push(tid);
-      }
-    },
-    [clearBlockTimers]
-  );
-
-  const handleCenterChange = useCallback((expIndex: number, isInitial: boolean) => {
-    setCenterIndex(expIndex);
-    if (!isInitial && sfxOnRef.current) {
-      playBlip(1400);
-    }
-  }, []);
-
-  const handleToggleSfx = () => {
-    const next = !sfxOn;
-    setSfxOn(next);
-    sfxOnRef.current = next;
-    if (next) {
-      playBlip(660);
-    }
-  };
 
   const handleSwitchLang = (next: Lang) => {
     if (next === lang) return;
     setLang(next);
-    if (sfxOnRef.current) {
-      playBlip(next === 'fa' ? 580 : 720, 0.035, 0.028);
-    }
   };
 
   const handleCrossClick = () => {
-    if (sfxOnRef.current) playBlip(220);
     const jump = 3 + Math.floor(Math.random() * 4);
     galleryRef.current?.jumpAhead(jump);
   };
@@ -169,11 +121,6 @@ function Portfolio() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [selectedExp, closeOverlay]);
 
-  useEffect(() => {
-    return () => {
-      clearBlockTimers();
-    };
-  }, [clearBlockTimers]);
 
   const currentExp = selectedExp !== null ? EXPERIMENTS[selectedExp] : null;
   return (
@@ -182,15 +129,20 @@ function Portfolio() {
         lang={lang}
         ref={galleryRef}
         gridMode={gridMode}
-        overlayOpen={selectedExp !== null || panel !== null}
+        overlayOpen={selectedExp !== null || bioOpen}
         paletteRgb={paletteRgb}
-        crossVideoRef={crossVideoRef}
         scrambleRef={scrambleRef}
         staticTitleRef={staticTitleRef}
         onCenterChange={handleCenterChange}
         onSelectExperiment={handleSelectExperiment}
       />
 
+      <svg ref={wipe} className="scribble" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
+        {[[-112,7],[106,13],[-91,19],[0,205]].map(([dy,width]) => (
+          <path key={width} transform={`translate(0 ${dy})`} strokeWidth={width} pathLength="1"
+            d="M-90 60 Q510 -55 1080 -62 L-80 194 Q500 55 1080 86 L-70 318 Q440 230 1090 195 L-75 448 Q580 327 1080 351 L-90 600 Q420 481 1080 462 L-70 720 Q530 610 1080 602 L-80 862 Q540 765 1080 753 L-90 999 Q430 877 1080 864 L-65 1140 Q510 1030 1090 992"/>
+        ))}
+      </svg>
       <button type="button" className="theme-toggle" aria-label={themeLabel} title={themeLabel} onClick={switchTheme}>
         {light ? <Moon size={19} /> : <Sun size={20} />}
       </button>
@@ -219,17 +171,9 @@ function Portfolio() {
       <button
         type="button"
         className="vl-link vl-nav-about"
-        onClick={() => { setPanel('about'); bio.current?.showModal(); }}
+        onClick={() => { setBioOpen(true); bio.current?.showModal(); }}
       >
         <LinearText text={UI_COPY.about[lang]} lang={lang} />
-      </button>
-
-      <button
-        type="button"
-        className="vl-link vl-nav-talk"
-        onClick={() => { setPanel('contact'); bio.current?.showModal(); }}
-      >
-        <LinearText text={UI_COPY.contact[lang]} lang={lang} />
       </button>
 
       {/* Bilingual Language Switcher (FA / EN) */}
@@ -255,23 +199,16 @@ function Portfolio() {
         </button>
       </div>
 
-      {/* Spinning Cross Video */}
+      {/* Jump ahead */}
       <button
         type="button"
         className={`vl-cross-wrap ${gridMode ? 'is-grid-hidden' : ''}`}
         aria-label={lang === 'fa' ? 'پرش به نمونه‌کارهای بعدی' : 'Jump ahead in projects'}
         onClick={handleCrossClick}
       >
-        <video
-          ref={crossVideoRef}
-          className="vl-cross-video"
-          src={CROSS_VIDEO_URL}
-          autoPlay
-          muted
-          loop
-          playsInline
-          crossOrigin="anonymous"
-        />
+        <svg viewBox="0 0 60 60" aria-hidden="true" className="orbit">
+          <path d="M25 3h10v22h22v10H35v22H25V35H3V25h22Z" fill="currentColor"/>
+        </svg>
       </button>
 
       {/* Giant Project Title (Linear wipe on lang change, scramble on scroll) */}
@@ -297,45 +234,16 @@ function Portfolio() {
         </div>
       </div>
 
-      {/* Footer */}
-      <button
-        type="button"
-        className="vl-link vl-foot-sfx"
-        onClick={handleToggleSfx}
-        aria-pressed={sfxOn}
-      >
-        <svg
-          width="12"
-          height="10"
-          viewBox="0 0 14 12"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.2"
-          aria-hidden="true"
-        >
-          <path d="M1 4.2H3.5L6.5 1.6V10.4L3.5 7.8H1V4.2Z" />
-          {sfxOn && (
-            <>
-              <path d="M9 4C9.8 4.8 9.8 7.2 9 8" strokeLinecap="round" />
-              <path d="M11.2 2.2C12.9 4 12.9 8 11.2 9.8" strokeLinecap="round" />
-            </>
-          )}
-        </svg>
-        <LinearText text={UI_COPY.sfx[lang]} lang={lang} />
-      </button>
-
       <dialog className="bio" ref={bio} dir={fa ? 'rtl' : 'ltr'} aria-labelledby="bio-title"
-        onClose={() => setPanel(null)} onClick={event => {
+        onClose={() => setBioOpen(false)} onClick={event => {
           if (event.target === event.currentTarget) bio.current?.close();
         }}>
         <article>
           <button className="bio-close" aria-label={UI_COPY.close[lang]} onClick={() => bio.current?.close()}><X size={20}/></button>
           <h2 id="bio-title">{fa ? 'امیرحسین شربتی' : 'Amirhossein Sharbati'}</h2>
-          {panel === 'about' && <>
             <p>{fa ? 'متولد ۱۳۷۹، متخصص هوش مصنوعی و طراحی ایجنت‌های انعطاف‌پذیر هستم. از سال ۱۴۰۱ طراحی وب و برنامه‌نویسی را شروع کردم و از سال ۱۴۰۳ به‌صورت تخصصی در حوزهٔ هوش مصنوعی فعالیت می‌کنم.' : 'Born in 1379 (Solar Hijri), I specialize in AI and adaptable agents. I started web design and programming in 1401 and began specializing in AI in 1403.'}</p>
             <p className="skills" lang="en" dir="ltr">AI-powered web, chatbot, and workflow automation—plus agent-based video content.</p>
             <p>{fa ? 'به تجربه‌های کاری تازه و کشف حوزه‌های ناشناخته علاقه‌مندم.' : 'I enjoy new work experiences and exploring unfamiliar fields.'}</p>
-          </>}
           <a className="phone" dir="ltr" href="tel:+989115139968">0911 513 9968</a>
           <div className="contact-actions">
             <a href="https://wa.me/989115139968" target="_blank" rel="noopener noreferrer"><MessageCircle/>{fa ? 'واتساپ' : 'WhatsApp'}</a>
@@ -384,14 +292,6 @@ function Portfolio() {
                   referrerPolicy="no-referrer"
                 />
               )}
-              <div className="vl-overlay-blocks" aria-hidden="true">
-                {goneBlocks.map((gone, idx) => (
-                  <div
-                    key={`${currentExp.id}-${idx}`}
-                    className={`vl-overlay-block ${gone ? 'is-gone' : ''}`}
-                  />
-                ))}
-              </div>
             </div>
 
             <div className="vl-overlay-info" dir={fa ? "rtl" : "ltr"}>

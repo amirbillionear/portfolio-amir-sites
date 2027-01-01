@@ -19,14 +19,14 @@ const lumen: Experiment = {
     fa: 'مدل در و نوع شیشه را روی نمای خانه انتخاب کنید و نتیجه را در نور روز و شب ببینید.',
     en: 'Choose a door and glazing for the house, then see the facade in daylight and at night.',
   },
-  cardUrl: './previews/promawin.jpg',
+  cardUrl: './previews/promawin.webp',
   detailUrl: './previews/promawin.gif',
   videoUrl: './previews/promawin-smooth.mp4',
   siteUrl: 'https://sharbati411-cyber.github.io/promawin/',
 };
 
 function walkthrough(id: string, route: string, label: Record<Lang, string>, description: Record<Lang, string>): Experiment {
-  const poster = `./previews/${id}.jpg`;
+  const poster = `./previews/${id}.webp`;
   return {
     id,
     label,
@@ -89,16 +89,11 @@ export const EXPERIMENTS: Experiment[] = [
 
 export const posters = EXPERIMENTS.map(() => new Image());
 
-export const CROSS_VIDEO_URL =
-  'https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261119_115952_fb332608-6f05-451c-9416-bbba87baffce.mp4';
-
 export const UI_COPY = {
   projects: { fa: 'نمونه‌کارها', en: 'PROJECTS' },
   listMode: { fa: 'نمای شبکه‌ای', en: 'GRID' },
   gridMode: { fa: 'نمای نواری', en: 'CAROUSEL' },
-  about: { fa: 'درباره من', en: 'ABOUT' },
-  contact: { fa: 'تماس', en: "CONTACT" },
-  sfx: { fa: 'صدا', en: 'SFX' },
+  about: { fa: 'درباره من و تماس', en: 'ABOUT & CONTACT' },
   hub: { fa: 'گالری سایت‌های خلاقانه', en: 'CREATIVE WEB SHOWCASE' },
   brand: { fa: 'AMIR AI', en: 'AMIR AI' },
   copy: { fa: '©۱۴۰۵', en: '©2026' },
@@ -147,7 +142,7 @@ export function playPreview(index: number, url: string, onReady: (video: HTMLVid
   video.loop = true;
   video.playsInline = true;
   video.preload = 'none';
-  video.src = url;
+  let timer: number | undefined;
   video.addEventListener('playing', () => onReady(video), { once: true });
   let suspended = true;
   return {
@@ -155,10 +150,15 @@ export function playPreview(index: number, url: string, onReady: (video: HTMLVid
     setSuspended(next: boolean) {
       if (next === suspended) return;
       suspended = next;
+      clearTimeout(timer);
       if (next) video.pause();
-      else video.play().catch(() => {});
+      else timer = window.setTimeout(() => {
+        if (!video.src) video.src = url;
+        video.play().catch(() => {});
+      }, 180);
     },
     dispose() {
+      clearTimeout(timer);
       video.pause();
       video.removeAttribute('src');
       video.load();

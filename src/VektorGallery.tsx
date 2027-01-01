@@ -12,7 +12,6 @@ interface VektorGalleryProps {
   gridMode: boolean;
   overlayOpen: boolean;
   paletteRgb: [number, number, number];
-  crossVideoRef: React.RefObject<HTMLVideoElement | null>;
   scrambleRef: React.RefObject<HTMLSpanElement | null>;
   staticTitleRef: React.RefObject<HTMLSpanElement | null>;
   onCenterChange: (expIndex: number, isInitial: boolean) => void;
@@ -144,16 +143,10 @@ const CARD_FRAG = `
   uniform float uLoaded;
   uniform float uTexAspect;
   uniform vec2 uSize;
-  uniform float uRev;
-  uniform float uSeed;
   uniform float uHover;
   uniform float uOpacity;
 
   varying vec2 vUv;
-
-  float hash21(vec2 p) {
-    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
-  }
 
   vec2 coverUv(vec2 uv, float texAspect, float cardAspect) {
     vec2 outUv = uv;
@@ -188,20 +181,6 @@ const CARD_FRAG = `
       col = texture2D(uTex, coverUv(vUv, uTexAspect, cardAspect)).rgb;
     } else {
       col = vec3(0.05);
-    }
-
-    vec2 grid = vec2(5.0, 7.0);
-    vec2 cell = floor(clamp(vUv, 0.0, 0.9999) * grid);
-    vec2 cellCenter = (cell + 0.5) / grid;
-    float thresh = hash21(cell + vec2(uSeed, uSeed * 1.73)) * 0.92 + 0.04;
-
-    if (thresh > uRev) {
-      col = vec3(0.043, 0.043, 0.058);
-    } else if (uRev - thresh < 0.12) {
-      vec3 pix = uLoaded > 0.5
-        ? texture2D(uTex, coverUv(cellCenter, uTexAspect, cardAspect)).rgb * 0.8
-        : vec3(0.04);
-      col = mix(col, pix, 0.85);
     }
 
     col *= 1.0 + uHover * 0.08;
@@ -300,12 +279,6 @@ interface CardState {
   labelTimer: number | null;
   x: number;
   hover: number;
-  rev: number;
-  revStartMs: number;
-  revDurMs: number;
-  introDone: boolean;
-  wasVisible: boolean;
-  seed: number;
   gridSlot: number;
   gr: [number, number, number, number];
 }
@@ -317,7 +290,6 @@ export const VektorGallery = forwardRef<VektorGalleryHandle, VektorGalleryProps>
       gridMode,
       overlayOpen,
       paletteRgb,
-      crossVideoRef,
       scrambleRef,
       staticTitleRef,
       onCenterChange,
@@ -415,7 +387,6 @@ export const VektorGallery = forwardRef<VektorGalleryHandle, VektorGalleryProps>
           getGridMode: () => gridModeRef.current,
           getOverlayOpen: () => overlayOpenRef.current,
           getPaletteRgb: () => paletteTargetRef.current,
-          crossVideoRef,
           scrambleRef,
           staticTitleRef,
           onCenterChange: (idx, isInit) => onCenterChangeRef.current(idx, isInit),
@@ -438,7 +409,7 @@ export const VektorGallery = forwardRef<VektorGalleryHandle, VektorGalleryProps>
 
       let W = window.innerWidth;
       let H = window.innerHeight;
-      let dpr = isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+      let dpr = isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
       renderer.setPixelRatio(dpr);
       renderer.setSize(W, H, false);
 
@@ -541,7 +512,6 @@ export const VektorGallery = forwardRef<VektorGalleryHandle, VektorGalleryProps>
       for (let i = 0; i < CARD_COUNT; i++) {
         const expIdx = i % EXP_COUNT;
         const exp = EXPERIMENTS[expIdx];
-        const seed = 1.7 + i * 3.13 + expIdx * 0.41;
 
         const material = new THREE.ShaderMaterial({
           uniforms: {
@@ -558,8 +528,6 @@ export const VektorGallery = forwardRef<VektorGalleryHandle, VektorGalleryProps>
             uSize: { value: new THREE.Vector2(W * metrics.cardWFrac, H * 0.4) },
             uGrid: { value: 0 },
             uGR: { value: new THREE.Vector4(...gridRects[expIdx]) },
-            uRev: { value: 0 },
-            uSeed: { value: seed },
             uHover: { value: 0 },
             uOpacity: { value: 1 },
           },
@@ -598,12 +566,6 @@ export const VektorGallery = forwardRef<VektorGalleryHandle, VektorGalleryProps>
           labelTimer: null,
           x: 0,
           hover: 0,
-          rev: 0,
-          revStartMs: 0,
-          revDurMs: 750,
-          introDone: false,
-          wasVisible: false,
-          seed,
           gridSlot: i < EXP_COUNT ? i : -1,
           gr: gridRects[expIdx],
         });
@@ -694,7 +656,6 @@ export const VektorGallery = forwardRef<VektorGalleryHandle, VektorGalleryProps>
 
       let pos = 0.5 * metrics.pitchFrac - 0.002;
       let target = pos;
-      let prevPos = pos;
       let gridProgress = gridModeRef.current ? 1 : 0;
       let centerExpIdx = 0;
       let frameCount = 0;
@@ -749,15 +710,9 @@ export const VektorGallery = forwardRef<VektorGalleryHandle, VektorGalleryProps>
         return null;
       };
 
-      const assignGridSlots = (nowMs: number) => {
+      const assignGridSlots = () => {
         for (const c of cards) {
           c.gridSlot = -1;
-          c.rev = 0;
-          c.revStartMs = nowMs + Math.random() * 120;
-          c.revDurMs = 750;
-          c.introDone = true;
-          c.seed = 1.7 + Math.random() * 90;
-          c.material.uniforms.uSeed.value = c.seed;
         }
         for (let expIdx = 0; expIdx < EXP_COUNT; expIdx++) {
           let bestCard = cards[expIdx];
@@ -778,7 +733,7 @@ export const VektorGallery = forwardRef<VektorGalleryHandle, VektorGalleryProps>
       };
 
       gridToggleTriggerRef.current = () => {
-        assignGridSlots(performance.now());
+        assignGridSlots();
       };
 
       jumpFnRef.current = (cardsAhead: number) => {
@@ -881,7 +836,7 @@ export const VektorGallery = forwardRef<VektorGalleryHandle, VektorGalleryProps>
       const onResize = () => {
         W = window.innerWidth;
         H = window.innerHeight;
-        dpr = isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+        dpr = isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
         renderer.setPixelRatio(dpr);
         renderer.setSize(W, H, false);
 
@@ -959,10 +914,7 @@ export const VektorGallery = forwardRef<VektorGalleryHandle, VektorGalleryProps>
         const hovered = cards[hoveredCardIndex]?.expIdx;
         for (const preview of previews) {
           const focused = preview.index === (hovered ?? centerExpIdx);
-          const nearby = gridProgress < 0.5 && cards.some(card =>
-            card.wasVisible && card.expIdx === preview.index && Math.abs(card.x) < metrics.pitchFrac * 0.8
-          );
-          preview.setSuspended(overlayOpenRef.current || (!focused && !nearby));
+          preview.setSuspended(overlayOpenRef.current || document.hidden || !focused);
         }
         if (overlayOpenRef.current) {
           frameId = requestAnimationFrame(renderFrame);
@@ -978,7 +930,6 @@ export const VektorGallery = forwardRef<VektorGalleryHandle, VektorGalleryProps>
         const elapsedSec = (nowMs - startTimeMs) / 1000;
         frameCount++;
 
-        prevPos = pos;
         const ease = 1 - Math.pow(1 - 0.12, dt * 30);
         pos += (target - pos) * ease;
 
@@ -1006,27 +957,6 @@ export const VektorGallery = forwardRef<VektorGalleryHandle, VektorGalleryProps>
             nextCenterExp = c.expIdx;
           }
 
-          const isVisibleNow = distAbs < 0.62;
-          if (!c.introDone) {
-            const introRev = Math.max(0, Math.min(1, (elapsedSec - 0.2 - distAbs * 0.8) / 0.9));
-            c.rev = introRev;
-            if (introRev >= 1 || gridProgress > 0.01) {
-              c.introDone = true;
-            }
-          } else {
-            if (isVisibleNow && !c.wasVisible && gridProgress < 0.5) {
-              c.revStartMs = nowMs + Math.random() * 120;
-              c.revDurMs = 750;
-              c.rev = 0;
-            }
-            if (c.revStartMs > 0) {
-              const p = (nowMs - c.revStartMs) / c.revDurMs;
-              c.rev = Math.max(0, Math.min(1, p));
-            } else if (c.introDone && c.rev < 1) {
-              c.rev = 1;
-            }
-          }
-          c.wasVisible = isVisibleNow;
 
           const wantHover = hoveredCardIndex === c.index ? 1 : 0;
           c.hover += (wantHover - c.hover) * (1 - Math.pow(0.82, dt * 60));
@@ -1043,12 +973,12 @@ export const VektorGallery = forwardRef<VektorGalleryHandle, VektorGalleryProps>
           const sizeH = stripH + (c.gr[3] * s - stripH) * gridProgress;
 
           const opacity = c.gridSlot >= 0 ? 1 : 1 - gridProgress;
+          c.mesh.visible = opacity > 0 && (gridProgress > 0 || distAbs < 0.5 + stripW * 0.55);
 
           c.material.uniforms.uX.value = x;
           c.material.uniforms.uS.value = s;
           c.material.uniforms.uSize.value.set(sizeW, sizeH);
           c.material.uniforms.uGrid.value = gridProgress;
-          c.material.uniforms.uRev.value = c.rev;
           c.material.uniforms.uHover.value = c.hover;
           c.material.uniforms.uOpacity.value = opacity;
 
@@ -1097,18 +1027,6 @@ export const VektorGallery = forwardRef<VektorGalleryHandle, VektorGalleryProps>
           }
         }
 
-        const video = crossVideoRef.current;
-        if (video) {
-          const scrollVel = Math.abs(pos - prevPos) / dt;
-          const nextRate = Math.max(1.0, Math.min(5.0, 1.0 + scrollVel * 4.5));
-          if (Math.abs(video.playbackRate - nextRate) > 0.05) {
-            try {
-              video.playbackRate = nextRate;
-            } catch {
-              // ignore
-            }
-          }
-        }
 
         renderer.setRenderTarget(renderTarget);
         renderer.clear(true, false, false);
@@ -1170,7 +1088,7 @@ export const VektorGallery = forwardRef<VektorGalleryHandle, VektorGalleryProps>
         renderer.dispose();
         canvas.remove();
       };
-    }, [crossVideoRef, scrambleRef, staticTitleRef]);
+    }, [scrambleRef, staticTitleRef]);
 
     return (
       <>
