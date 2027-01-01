@@ -48,22 +48,6 @@ function Portfolio() {
   const staticTitleRef = useRef<HTMLSpanElement | null>(null);
   const bio = useRef<HTMLDialogElement>(null);
   const [bioOpen, setBioOpen] = useState(false);
-  const [tiles, setTiles] = useState({cols: 0, rows: 0});
-
-  function openBio() {
-    const dialog = bio.current;
-    if (!dialog || dialog.open) return;
-    dialog.showModal();
-    setBioOpen(true);
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const cols = dialog.offsetWidth < 450 ? 7 : 11;
-    const rows = Math.round(cols * dialog.offsetHeight / dialog.offsetWidth);
-    setTiles({cols, rows});
-  }
-
-  function clearTiles() {
-    setTiles({cols: 0, rows: 0});
-  }
   const [light, setLight] = useState(() => localStorage.getItem('amir.theme') === 'light');
   const fa = lang === 'fa';
   const themeLabel = light ? (fa ? 'حالت تاریک' : 'Dark mode') : (fa ? 'حالت روشن' : 'Light mode');
@@ -170,7 +154,7 @@ function Portfolio() {
       <button
         type="button"
         className="vl-link vl-nav-about"
-        onClick={openBio}
+        onClick={() => { setBioOpen(true); bio.current?.showModal(); }}
       >
         <LinearText text={UI_COPY.about[lang]} lang={lang} />
       </button>
@@ -233,30 +217,8 @@ function Portfolio() {
         </div>
       </div>
 
-      {tiles.cols > 0 && (
-        <svg width="0" height="0" aria-hidden="true" style={{position: 'absolute'}}>
-          <defs>
-            <mask id="bio-reveal" maskContentUnits="objectBoundingBox" x="0" y="0" width="100%" height="100%">
-              {Array.from({length: tiles.cols * tiles.rows}, (_, i) => {
-                const col = i % tiles.cols;
-                const row = Math.floor(i / tiles.cols);
-                const x = (col + .5) / tiles.cols;
-                const y = (row + .5) / tiles.rows;
-                const delay = Math.hypot(x - .5, y - .5) * 405 + ((col + row) % 2) * 115;
-                return <rect key={i} className="bio-tile" fill="white"
-                  x={col / tiles.cols - .001} y={row / tiles.rows - .001}
-                  width={1 / tiles.cols + .002} height={1 / tiles.rows + .002}
-                  style={{animationDelay: delay + 'ms'}} />;
-              })}
-            </mask>
-          </defs>
-        </svg>
-      )}
-      <dialog className="bio" data-reveal={tiles.cols > 0 || undefined}
-        onAnimationEnd={event => {
-          if (event.animationName === 'bio-arrive') clearTiles();
-        }} ref={bio} dir={fa ? 'rtl' : 'ltr'} aria-labelledby="bio-title"
-        onClose={() => { clearTiles(); setBioOpen(false); }} onClick={event => {
+      <dialog className="bio" ref={bio} dir={fa ? 'rtl' : 'ltr'} aria-labelledby="bio-title"
+        onClose={() => setBioOpen(false)} onClick={event => {
           if (event.target === event.currentTarget) bio.current?.close();
         }}>
         <article>

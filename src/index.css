@@ -892,28 +892,3 @@ body,
 @media (max-width: 440px) {
   .bio-heading { flex-direction: column; padding: 0; text-align: center; }
 }
-
-@media (prefers-reduced-motion: no-preference) {
-  .bio[open]::backdrop { animation: bio-dim 420ms ease-out; }
-  .bio[open][data-reveal] {
-    animation: bio-arrive 760ms cubic-bezier(.2,.8,.2,1) both;
-  }
-  @supports (mask-image: url("#bio-reveal")) {
-    .bio[open][data-reveal] { mask-image: url("#bio-reveal"); }
-  }
-  .bio-tile {
-    transform-box: fill-box;
-    transform-origin: center;
-    animation: bio-square 340ms cubic-bezier(.22,.65,.25,1) both;
-  }
-  @keyframes bio-square {
-    from { opacity: 0; transform: scale(.35); }
-    to { opacity: 1; transform: scale(1); }
-  }
-  @keyframes bio-arrive {
-    from { opacity: 0; transform: translateY(12px) scale(.96); }
-    55% { opacity: 1; }
-    to { opacity: 1; transform: none; }
-  }
-  @keyframes bio-dim { from { opacity: 0; } }
-}
