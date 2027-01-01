@@ -22,7 +22,7 @@ export function themeWipe(canvas: HTMLCanvasElement, toggle: () => void) {
   const w = canvas.width = Math.round(innerWidth * scale);
   const h = canvas.height = Math.round(innerHeight * scale);
   ctx.strokeStyle = ctx.fillStyle = '#0630f8';
-  // Keep the loop open even on narrow screens.
+  if (innerWidth <= 759 && h > w) return portraitWipe(ctx, toggle);
   ctx.scale(w / 1.6, h);
   ctx.lineCap = ctx.lineJoin = 'round';
   canvas.hidden = false;
@@ -60,4 +60,59 @@ export function themeWipe(canvas: HTMLCanvasElement, toggle: () => void) {
     }
   }
   requestAnimationFrame(frame);
+}
+// Measure the portrait stroke in screen pixels so its tip stays round
+// and travels at the same speed through long sweeps and tight turns.
+function portraitWipe(ctx: CanvasRenderingContext2D, toggle: () => void) {
+  const {canvas} = ctx;
+  const {width:w, height:h} = canvas;
+  const button = document.querySelector('.theme-toggle')!.getBoundingClientRect();
+  const x = (button.left + button.width/2) / innerWidth;
+  const y = (button.top + button.height/2) / innerHeight;
+  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  const controls = [
+    [x,y], [.46,1.04], [.04,.91], [.08,.60],
+    [.12,.29], [.92,.23], [.91,.52],
+    [.90,.81], [.21,.78], [.20,.45],
+    [.19,.12], [.68,.04], [1.18,-.08],
+  ];
+  path.setAttribute('d', controls.map(([a,b],i) =>
+    (i === 0 ? 'M' : i % 3 === 1 ? 'C' : ' ') + a*w + ',' + b*h).join(''));
+  const length = path.getTotalLength();
+  const samples = Array.from({length: 321}, (_, i) => path.getPointAtLength(length*i/320));
+  const smooth = (t: number) => {
+    t = Math.max(0, Math.min(1,t));
+    return t*t*(3-2*t);
+  };
+  ctx.lineCap = ctx.lineJoin = 'round';
+  canvas.hidden = false;
+  let switched = false;
+  const start = performance.now();
+  function draw(now: number) {
+    const ms = now - start;
+    const head = smooth(ms/690);
+    const tail = smooth((ms-650)/570);
+    const swell = smooth((ms-340)/270) * (1-smooth((ms-650)/275));
+    const thickness = (.105 + .18*head + 1.24*swell) * smooth(ms/95) * (1-smooth((ms-1030)/190));
+    ctx.clearRect(0,0,w,h);
+    if (ms >= 610 && !switched) {
+      ctx.fillRect(0,0,w,h);
+      switched = true;
+      toggle();
+    } else if (ms < 1220) {
+      ctx.lineWidth = Math.max(.01, w * thickness);
+      ctx.beginPath();
+      for (let i=Math.floor(tail*320); i<=Math.ceil(head*320); i++) {
+        const p = samples[i];
+        ctx.lineTo(p.x,p.y);
+      }
+      ctx.stroke();
+    } else {
+      canvas.hidden = true;
+      canvas.width = canvas.height = 1;
+      return;
+    }
+    requestAnimationFrame(draw);
+  }
+  requestAnimationFrame(draw);
 }
