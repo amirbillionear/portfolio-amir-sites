@@ -63,7 +63,7 @@ function Portfolio() {
     if (!canvas?.hidden) return;
     const toggle = () => setLight(value => !value);
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return toggle();
-    themeWipe(canvas, light, toggle);
+    themeWipe(canvas, toggle);
   }
 
   const closeOverlay = useCallback(() => setSelectedExp(null), []);

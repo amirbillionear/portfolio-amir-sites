@@ -15,13 +15,13 @@ const points = curves.flatMap(([x,y,a,b,c,d,e,f]) =>
   })
 );
 
-export function themeWipe(canvas: HTMLCanvasElement, light: boolean, toggle: () => void) {
+export function themeWipe(canvas: HTMLCanvasElement, toggle: () => void) {
   const ctx = canvas.getContext('2d');
   if (!ctx) return toggle();
   const scale = Math.min(devicePixelRatio, 1800 / Math.max(innerWidth, innerHeight));
   const w = canvas.width = Math.round(innerWidth * scale);
   const h = canvas.height = Math.round(innerHeight * scale);
-  ctx.strokeStyle = ctx.fillStyle = light ? '#000' : '#fff';
+  ctx.strokeStyle = ctx.fillStyle = '#0630f8';
   // Keep the loop open even on narrow screens.
   ctx.scale(w / 1.6, h);
   ctx.lineCap = ctx.lineJoin = 'round';
