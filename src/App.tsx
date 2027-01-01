@@ -1,3 +1,4 @@
+import { themeWipe } from './themeWipe';
 import { Moon, Sun, ArrowUpRight, Phone, MessageCircle, UserRoundPlus, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -56,26 +57,13 @@ function Portfolio() {
     localStorage.setItem('amir.theme', light ? 'light' : 'dark');
   }, [light]);
 
-  const wipe = useRef<SVGSVGElement>(null);
-  async function switchTheme() {
-    const svg = wipe.current;
+  const wipe = useRef<HTMLCanvasElement>(null);
+  function switchTheme() {
+    const canvas = wipe.current;
+    if (!canvas?.hidden) return;
     const toggle = () => setLight(value => !value);
-    if (!svg || matchMedia('(prefers-reduced-motion: reduce)').matches) return toggle();
-    if (svg.classList.contains('drawing')) return;
-    svg.classList.add('drawing');
-    try {
-      const strokes = [...svg.querySelectorAll('path')];
-      const draw = (start: number, end: number) => Promise.all(strokes.map((line, i) =>
-        line.animate([{strokeDashoffset: String(start)}, {strokeDashoffset: String(end)}],
-          {duration: 430, delay: i * 18, easing: 'ease-in-out', fill: 'both'}).finished));
-      await draw(1, 0);
-      toggle();
-      await new Promise(resolve => setTimeout(resolve, 85));
-      await draw(0, -1);
-    } finally {
-      svg.getAnimations({subtree:true}).forEach(animation => animation.cancel());
-      svg.classList.remove('drawing');
-    }
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return toggle();
+    themeWipe(canvas, light, toggle);
   }
 
   const closeOverlay = useCallback(() => setSelectedExp(null), []);
@@ -137,12 +125,7 @@ function Portfolio() {
         onSelectExperiment={handleSelectExperiment}
       />
 
-      <svg ref={wipe} className="scribble" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
-        {[[-112,7],[106,13],[-91,19],[0,205]].map(([dy,width]) => (
-          <path key={width} transform={`translate(0 ${dy})`} strokeWidth={width} pathLength="1"
-            d="M-90 60 Q510 -55 1080 -62 L-80 194 Q500 55 1080 86 L-70 318 Q440 230 1090 195 L-75 448 Q580 327 1080 351 L-90 600 Q420 481 1080 462 L-70 720 Q530 610 1080 602 L-80 862 Q540 765 1080 753 L-90 999 Q430 877 1080 864 L-65 1140 Q510 1030 1090 992"/>
-        ))}
-      </svg>
+      <canvas hidden ref={wipe} className="scribble" aria-hidden="true" />
       <button type="button" className="theme-toggle" aria-label={themeLabel} title={themeLabel} onClick={switchTheme}>
         {light ? <Moon size={19} /> : <Sun size={20} />}
       </button>
