@@ -892,3 +892,30 @@ body,
 @media (max-width: 440px) {
   .bio-heading { flex-direction: column; padding: 0; text-align: center; }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .bio[open] {
+    --arc: min(4vw, 36px);
+    transform-origin: 50% 80%;
+    animation: contact-lift 540ms cubic-bezier(.18,.8,.24,1) backwards,
+               contact-arc 540ms linear backwards;
+  }
+  .bio[open][dir="rtl"] { --arc: max(-4vw, -36px); }
+  .bio[open]::backdrop { animation: contact-dim 350ms ease-out backwards; }
+  .bio[open] .contact-actions a {
+    animation: contact-link 300ms cubic-bezier(.2,.8,.3,1) 145ms backwards;
+  }
+  .bio[open] .contact-actions a:nth-child(2) { animation-delay: 185ms; }
+  .bio[open] .contact-actions a:nth-child(3) { animation-delay: 225ms; }
+  @keyframes contact-lift {
+    from { opacity: 0; transform: translateY(min(21vh, 156px)) rotate(-3deg) scale(.93); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes contact-arc {
+    0% { translate: 0; animation-timing-function: cubic-bezier(.17,.65,.36,1); }
+    30% { translate: var(--arc) 0; animation-timing-function: ease-in-out; }
+    100% { translate: 0; }
+  }
+  @keyframes contact-dim { from { opacity: 0; } }
+  @keyframes contact-link { from { opacity: 0; translate: 0 10px; } }
+}
