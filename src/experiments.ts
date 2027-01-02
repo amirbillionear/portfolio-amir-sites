@@ -136,29 +136,56 @@ export function randomScrambleCode(lang: Lang): string {
   return `${a} ${b}`;
 }
 
-export function playPreview(index: number, url: string, onReady: (video: HTMLVideoElement) => void) {
+export const playbackRate = 1.15;
+
+function createClip(url: string) {
   const video = document.createElement('video');
-  video.muted = true;
-  video.loop = true;
-  video.playsInline = true;
-  video.preload = 'none';
+  video.muted = video.loop = video.playsInline = true;
+  video.defaultPlaybackRate = playbackRate;
+  video.preload = 'auto';
+  video.src = url.replace('./previews/', './clips/');
+  return video;
+}
+
+// Warm only the initial card while its poster and the other images decode.
+let initialClip: HTMLVideoElement | undefined;
+export function warmFirstClip() {
+  const url = EXPERIMENTS[0]?.videoUrl;
+  if (url && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    initialClip ??= createClip(url);
+  }
+}
+
+export function playPreview(index: number, url: string, onReady: (video: HTMLVideoElement) => void) {
+  let video = index === 0 ? initialClip : undefined;
+  if (index === 0) initialClip = undefined;
   let timer: number | undefined;
-  video.addEventListener('playing', () => onReady(video), { once: true });
   let suspended = true;
+  let ready = false;
+  function start() {
+    if (suspended) return;
+    video ??= createClip(url);
+    const clip = video;
+    if (!ready) {
+      ready = true;
+      clip.addEventListener('playing', () => onReady(clip), { once: true });
+    }
+    clip.playbackRate = playbackRate;
+    clip.play().catch(() => {});
+  }
   return {
     index,
     setSuspended(next: boolean) {
       if (next === suspended) return;
       suspended = next;
       clearTimeout(timer);
-      if (next) video.pause();
-      else timer = window.setTimeout(() => {
-        if (!video.src) video.src = url;
-        video.play().catch(() => {});
-      }, 180);
+      if (next) video?.pause();
+      else if (video) start();
+      else timer = window.setTimeout(start, 45);
     },
     dispose() {
       clearTimeout(timer);
+      if (!video) return;
       video.pause();
       video.removeAttribute('src');
       video.load();

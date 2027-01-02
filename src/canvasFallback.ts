@@ -452,7 +452,7 @@ export function initCanvas2DFallback(opts: FallbackOptions): FallbackController 
     if (disposed || !ctx) return;
     const hovered = cards[hoveredCardIndex]?.expIdx;
     for (const preview of previews) {
-      const focused = preview.index === (hovered ?? centerExpIdx);
+      const focused = preview.index === (hovered ?? centerExpIdx) && (gridProgress > .5 || Math.abs(target - pos) < metrics.pitchFrac * .6);
       preview.setSuspended(getOverlayOpen() || document.hidden || !focused);
     }
     if (getOverlayOpen()) {
@@ -538,21 +538,24 @@ export function initCanvas2DFallback(opts: FallbackOptions): FallbackController 
       ctx.clip();
 
       const img = posters[c.expIdx];
-      if (img.naturalWidth > 0) {
-        const imgAspect = img.naturalWidth / img.naturalHeight;
+      const video = videos.get(c.expIdx);
+      const width = video?.videoWidth || img.naturalWidth;
+      const height = video?.videoHeight || img.naturalHeight;
+      if (width > 0) {
+        const imgAspect = width / height;
         const cardAspect = cw / ch;
         let sx = 0;
         let sy = 0;
-        let sw = img.naturalWidth;
-        let sh = img.naturalHeight;
+        let sw = width;
+        let sh = height;
         if (cardAspect > imgAspect) {
-          sh = img.naturalWidth / cardAspect;
-          sy = (img.naturalHeight - sh) * 0.5;
+          sh = width / cardAspect;
+          sy = (height - sh) * 0.5;
         } else {
-          sw = img.naturalHeight * cardAspect;
-          sx = (img.naturalWidth - sw) * 0.5;
+          sw = height * cardAspect;
+          sx = (width - sw) * 0.5;
         }
-        ctx.drawImage(videos.get(c.expIdx) ?? img, sx, sy, sw, sh, tl.x, tl.y, cw, ch);
+        ctx.drawImage(video ?? img, sx, sy, sw, sh, tl.x, tl.y, cw, ch);
       } else {
         ctx.fillStyle = 'rgb(13,13,15)';
         ctx.fillRect(tl.x, tl.y, cw, ch);

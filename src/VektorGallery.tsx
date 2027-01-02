@@ -913,7 +913,7 @@ export const VektorGallery = forwardRef<VektorGalleryHandle, VektorGalleryProps>
         if (disposed) return;
         const hovered = cards[hoveredCardIndex]?.expIdx;
         for (const preview of previews) {
-          const focused = preview.index === (hovered ?? centerExpIdx);
+          const focused = preview.index === (hovered ?? centerExpIdx) && (gridProgress > .5 || Math.abs(target - pos) < metrics.pitchFrac * .6);
           preview.setSuspended(overlayOpenRef.current || document.hidden || !focused);
         }
         if (overlayOpenRef.current) {

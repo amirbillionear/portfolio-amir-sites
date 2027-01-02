@@ -3,6 +3,7 @@ import { Moon, Sun, ArrowUpRight, Phone, MessageCircle, UserRoundPlus, X } from 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   EXPERIMENTS,
+  playbackRate, warmFirstClip,
 
   UI_COPY,
   posters,
@@ -17,6 +18,7 @@ export default function App() {
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
+    warmFirstClip();
     let active = true;
     const timeout = window.setTimeout(() => { if (active) setFailed(true); }, 30000);
     Promise.all(EXPERIMENTS.map(async (project, index) => {
@@ -264,6 +266,8 @@ function Portfolio() {
                   aria-label={currentExp.label[lang]}
                   muted
                   playsInline
+                  preload="auto"
+                  onLoadedMetadata={event => { event.currentTarget.playbackRate = playbackRate; }}
                   autoPlay
                   loop
                   onError={event => {
